@@ -12,6 +12,16 @@ export const SITE_TAGLINE = 'Original Art Inspired by Island Life';
 export const SITE_DESCRIPTION =
   'Original paintings, prints, and murals by Rachel Pierce. Visit our gallery on Sanibel Island, Florida.';
 
+// ── Colours outside CSS ──────────────────────────────────────────────────
+
+/**
+ * The tokens --color-gulf and --color-paper from src/app/globals.css, for the
+ * places CSS variables do not reach: the web manifest and the share image.
+ * tests/seo/plumbing.test.ts keeps them equal to the tokens.
+ */
+export const GULF_HEX = '#0a2b38';
+export const PAPER_HEX = '#fdf6f0';
+
 // ── External Shop (Lightspeed) ──────────────────────────────────────────
 
 export const SHOP_URL = 'https://store33134078.company.site/';

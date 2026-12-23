@@ -1,0 +1,69 @@
+/*
+ * The pages that stand in for the one asked for: "not found" and "something
+ * went wrong". Laid out like a panel of the home-page mosaic (a light Boska
+ * line, a muted sentence, underlined links, hairline rows) on the site's
+ * chrome, whose .site-link, .site-rows and --gutter come from chrome.css.
+ *
+ * chrome.css is imported here, not only by SiteChrome, because Next leaves it
+ * out of the 404 page's stylesheet: that page then shows with no header or
+ * footer styles at all.
+ */
+
+@import './chrome.css';
+
+.notice {
+  display: grid;
+  gap: 40px;
+  padding: 56px var(--gutter) 72px;
+}
+.notice h1 {
+  max-width: 12ch;
+  font-size: clamp(2.6rem, 1.9rem + 3.2vw, 4.5rem);
+}
+.notice-text {
+  max-width: 44ch;
+  margin-top: 18px;
+  color: var(--color-mute);
+}
+.notice-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  margin-top: 22px;
+  font-weight: 500;
+}
+.notice-links .site-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.notice-links .site-link:hover {
+  text-decoration-thickness: 2px;
+}
+.notice-button {
+  border-radius: 8px;
+  background: var(--color-ink);
+  padding: 12px 22px;
+  color: var(--color-paper);
+  font-weight: 500;
+}
+.notice-button:hover {
+  background: var(--color-gulf);
+}
+.notice-categories h2 {
+  margin-bottom: 14px;
+  color: var(--color-mute);
+  font: 500 14px/1.4 var(--font-text);
+  letter-spacing: normal;
+}
+.notice-categories .site-link:hover {
+  font-style: italic;
+}
+
+@media (min-width: 900px) {
+  .notice {
+    grid-template-columns: 1.4fr 1fr;
+    padding-block: 104px 120px;
+  }
+}

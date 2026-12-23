@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { COLLECTION_CATEGORIES } from './src/lib/constants';
 
 /**
  * Wix → new-site redirect map (M1 item 3, operator-approved ESCALATIONS E6,
@@ -62,6 +63,54 @@ export const redirectRules = [
   { source: '/jewelry', destination: SHOP_URL, permanent: true },
 ] as const;
 
+/**
+ * Sends /collection/<unknown category> to an address with no route, so the
+ * server answers with the 404 page as whole HTML; the visitor's address stays.
+ * The category page can't do this itself: notFound() during rendering sends an
+ * empty page that only JavaScript fills in, and `dynamicParams = false` has no
+ * effect on a force-dynamic page.
+ *
+ * The "." lets /collection/<category>.rsc through, the form a link click's data
+ * request can take on Vercel. Next never routes a folder that starts with "_".
+ */
+export const unknownCategoryRewrite = {
+  source: `/collection/:category((?!(?:${COLLECTION_CATEGORIES.map((c) => c.slug).join('|')})(?:\\.|$))[^/]+)`,
+  destination: '/_unknown-category',
+};
+
+/**
+ * What the site loads, as a Content-Security-Policy. Sent as Report-Only: the
+ * browser logs violations to its console and blocks nothing.
+ */
+function contentSecurityPolicy(): string {
+  // Artwork: the Blob store in deployed environments, this site's own /art locally.
+  const artBase = process.env.NEXT_PUBLIC_ART_BASE_URL;
+  const artOrigin = artBase?.startsWith('https://') ? ` ${new URL(artBase).origin}` : '';
+  // `next dev` compiles modules with eval; production code never needs it.
+  const devEval = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
+
+  return [
+    "default-src 'self'",
+    // 'unsafe-inline': Next puts each page's data in inline scripts. The only
+    // stricter option is a per-request nonce, which would end static pages.
+    // va.vercel-scripts.com is Vercel Analytics' development script; in
+    // production it loads from this site's own /_vercel path.
+    `script-src 'self' 'unsafe-inline'${devEval} https://va.vercel-scripts.com`,
+    // 'unsafe-inline': the older pages use style={{ }} and Leaflet positions
+    // the murals map with inline styles.
+    "style-src 'self' 'unsafe-inline'",
+    // cartocdn.com serves the murals map's tiles (MuralMap.tsx); data: covers
+    // small images the build inlines from Leaflet's stylesheet.
+    `img-src 'self' data:${artOrigin} https://*.basemaps.cartocdn.com`,
+    "font-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
+
 const nextConfig: NextConfig = {
   // Image optimization — artwork serves from Vercel Blob in deployed
   // environments (Architecture §6); the store subdomain is assigned per
@@ -84,6 +133,28 @@ const nextConfig: NextConfig = {
   // redirectRules above.
   async redirects() {
     return [...redirectRules];
+  },
+  async rewrites() {
+    return [unknownCategoryRewrite];
+  },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy() },
+        ],
+      },
+      {
+        // Kept for a year without asking again, so a changed font file needs a new name.
+        source: '/fonts/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+    ];
   },
 };
 
