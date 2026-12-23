@@ -1,0 +1,1 @@
+ALTER TABLE `paintings` ADD `year_created` text;

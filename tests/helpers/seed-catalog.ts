@@ -1,8 +1,9 @@
 import type { Client } from '@libsql/client';
 
 /**
- * Shape of tests/fixtures/catalog.json — matches the ExtractedData
- * interface scripts/migrate-art-data.ts expects from the real data export.
+ * Shape of tests/fixtures/catalog.json and scripts/art-data.json, as written
+ * by scripts/import-catalogue.ts. The year and inch fields are optional so
+ * older fixtures still load.
  */
 export interface CatalogFixture {
   paintings: {
@@ -23,6 +24,10 @@ export interface CatalogFixture {
     thumbPath: string;
     createdAt: string | null;
     updatedAt: string | null;
+    yearCreated?: string | null;
+    widthIn?: number | null;
+    heightIn?: number | null;
+    depthIn?: number | null;
   }[];
   tagCategories: { id: number; name: string; sort_order: number }[];
   tags: { id: number; category_id: number; name: string; sort_order: number }[];
@@ -60,8 +65,9 @@ export async function seedCatalog(client: Client, data: CatalogFixture): Promise
     const result = await client.execute({
       sql: `INSERT INTO paintings (title, slug, medium, format_type, location, physical_size,
             availability, series, notes, width_px, height_px, orientation,
-            web_image_path, thumb_path, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            web_image_path, thumb_path, created_at, updated_at,
+            year_created, width_in, height_in, depth_in)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         p.title,
         p.slug,
@@ -79,6 +85,10 @@ export async function seedCatalog(client: Client, data: CatalogFixture): Promise
         p.thumbPath,
         p.createdAt,
         p.updatedAt,
+        p.yearCreated ?? null,
+        p.widthIn ?? null,
+        p.heightIn ?? null,
+        p.depthIn ?? null,
       ],
     });
     sourceIdToNewId.set(p.sourceId, Number(result.lastInsertRowid));

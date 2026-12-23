@@ -15,7 +15,7 @@
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run test",
     "db:push:dev": "tsx scripts/db-push-dev.ts",
     "db:studio": "drizzle-kit studio",
-    "db:migrate-art": "tsx scripts/migrate-art-data.ts",
+    "import:catalogue": "tsx scripts/import-catalogue.ts",
     "db:seed-ci": "tsx scripts/seed-ci.ts",
     "mosaic:coast": "tsx scripts/mosaic/build-coast.ts",
     "mosaic:build": "tsx scripts/mosaic/build-mosaic.ts",

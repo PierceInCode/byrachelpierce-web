@@ -226,6 +226,8 @@ export const paintings = sqliteTable('paintings', {
   widthIn: real('width_in'), // physical width, inches. NULL = unknown
   heightIn: real('height_in'), // physical height, inches. NULL = unknown
   depthIn: real('depth_in'), // canvas depth, inches. NULL = unknown (0.75 assumed for display)
+  // Year the work was painted, as entered in the catalogue (free text such as "2024"). NULL = unknown.
+  yearCreated: text('year_created'),
   availability: text('availability'),
   series: text('series'),
   notes: text('notes'),
