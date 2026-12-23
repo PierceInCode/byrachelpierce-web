@@ -8,7 +8,7 @@
 import { db } from '@/db';
 import { paintings, tags, tagCategories, paintingTags } from '@/db/schema';
 import { eq, like, inArray, or, sql, and, desc, asc } from 'drizzle-orm';
-import { CATEGORY_TAG_MAP, COLLECTION_CATEGORIES, PAGE_SIZE } from './constants';
+import { CATEGORY_TAG_MAP, COLLECTION_CATEGORIES, PAGE_SIZE, type CategoryRule } from './constants';
 import type { Painting, PaintingWithTags, CategoryCardData } from '@/types';
 
 // ── Helpers ──────────────────────────────────────────────────────────
@@ -23,6 +23,21 @@ async function getTagIdsByNames(tagNames: string[]): Promise<number[]> {
   if (tagNames.length === 0) return [];
   const rows = await db.select({ id: tags.id }).from(tags).where(inArray(tags.name, tagNames));
   return rows.map((r) => r.id);
+}
+
+/** Every tag id a category rule gathers: named tags plus whole tag categories, minus exclusions. */
+export async function getTagIdsForRule(rule: CategoryRule): Promise<number[]> {
+  const ids = new Set(await getTagIdsByNames(rule.tags ?? []));
+  if (rule.tagCategories && rule.tagCategories.length > 0) {
+    const rows = await db
+      .select({ id: tags.id })
+      .from(tags)
+      .innerJoin(tagCategories, eq(tags.categoryId, tagCategories.id))
+      .where(inArray(tagCategories.name, rule.tagCategories));
+    for (const r of rows) ids.add(r.id);
+  }
+  for (const id of await getTagIdsByNames(rule.excludeTags ?? [])) ids.delete(id);
+  return [...ids];
 }
 
 async function getPaintingIdsByTagIds(tagIds: number[]): Promise<number[]> {
@@ -50,8 +65,8 @@ export async function getPaintingsByCategory(
   let paintingIds: number[] | null = null;
 
   // Tag-based filtering
-  if (mapping.tags && mapping.tags.length > 0) {
-    const tagIds = await getTagIdsByNames(mapping.tags);
+  if ((mapping.tags && mapping.tags.length > 0) || mapping.tagCategories?.length) {
+    const tagIds = await getTagIdsForRule(mapping);
     paintingIds = await getPaintingIdsByTagIds(tagIds);
     if (paintingIds.length === 0) return { paintings: [], total: 0 };
   }

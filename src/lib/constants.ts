@@ -69,85 +69,59 @@ export const PAGE_SIZE = 24;
 
 /**
  * Maps each marketing category slug to the database filters that define it.
- * - `tags`: array of tag names from the tags table
- * - `medium`: filter by paintings.medium column
- * - `formatType`: filter by paintings.format_type column
+ * A painting belongs to a category when ANY of these match:
+ * - `tags`: it carries one of these tag names
+ * - `tagCategories`: it carries any tag in one of these tag categories (the
+ *   gallery adds tags through its admin page, so a rule by tag category keeps
+ *   working as the tag list grows; DECISIONS D25)
+ * - `medium` / `formatType`: the painting's column equals this value
+ * `excludeTags` removes named tags from the set a `tagCategories` rule gathers.
  */
-export const CATEGORY_TAG_MAP: Record<
-  string,
-  { tags?: string[]; medium?: string; formatType?: string }
-> = {
+export interface CategoryRule {
+  tags?: string[];
+  tagCategories?: string[];
+  excludeTags?: string[];
+  medium?: string;
+  formatType?: string;
+}
+
+export const CATEGORY_TAG_MAP: Record<string, CategoryRule> = {
   'beach-coastal': {
-    tags: ['Beach / shore', 'Ocean / open water', 'Sunset / sunrise', 'Dock / harbor'],
-  },
-  'sea-life': {
     tags: [
-      // Sea Life - Animals
-      'Sea turtles',
-      'Dolphins',
-      'Manatees',
-      'Octopus',
-      'Seahorses',
-      'Jellyfish',
-      'Stingrays',
-      'Sharks',
-      // Sea Life - Fish
-      'Tropical / reef fish',
-      'Mahi-mahi',
-      'Tarpon',
-      'Snook',
-      'Black Drum',
-      'Barracuda',
-      'Amber Jack',
-      'Flounder',
-      'Mackerel',
-      'Permit',
-      'Pompano',
-      'Red Fish',
-      'Sea trout',
-      'Sheephead',
-      'Mullet',
-      'Other game fish',
-      'Lionfish',
-      // Sea Life - Elements
-      'Coral / reef',
-      'Shells',
-      'Starfish',
-      'Sea grass',
+      'Beach / shore',
+      'Ocean / open water',
+      'Sunset / sunrise',
+      'Dock / harbor',
+      'Boats',
+      'Sailboat',
+      'Fish houses / docks',
+      'Sanibel Causeway',
     ],
   },
+  'sea-life': {
+    tagCategories: ['Sea Life - Animals', 'Sea Life - Fish', 'Sea Life - Elements'],
+  },
   'birds-wildlife': {
-    tags: [
-      // Birds
-      'Flamingos',
-      'Roseate spoonbills',
-      'Pelicans',
-      'Herons',
-      'Egrets',
-      'Parrots',
-      'Shorebirds',
-      'Owls',
-      'Birds of prey',
-      'Other birds',
-      // Wildlife / Other (non-whimsy ones)
-      'Dogs',
-      'Cats',
-      'Longhorn cattle',
-      'Other mammals',
+    tagCategories: ['Birds', 'Wildlife / Other'],
+    // "Wildlife / Other" also holds the whimsy subjects and some coastal objects.
+    excludeTags: [
+      'Mermaids',
+      'Lighthouses',
+      'Beach umbrellas / chairs',
+      'Dragon',
+      'Boats',
+      'Sailboat',
+      'Fish houses / docks',
+      'Sanibel Causeway',
+      'Chapel by the Sea',
+      'Church',
+      'Truck',
+      'Bikes',
     ],
   },
   florals: {
-    tags: [
-      'Tropical flowers',
-      'Hibiscus',
-      'Plumeria',
-      'Mangroves',
-      'Sea oats / dune grass',
-      'Bougainvillea',
-      'Bird of Paradise',
-      'Lily',
-      'Other plants',
-    ],
+    tagCategories: ['Flora'],
+    excludeTags: ['Palm trees'],
   },
   abstracts: {
     formatType: 'Abstract',
@@ -156,7 +130,7 @@ export const CATEGORY_TAG_MAP: Record<
     tags: ['Palm trees'],
   },
   'mermaids-whimsy': {
-    tags: ['Mermaids', 'Beach umbrellas / chairs', 'Lighthouses'],
+    tags: ['Mermaids', 'Beach umbrellas / chairs', 'Lighthouses', 'Dragon'],
   },
   watercolors: {
     medium: 'Watercolor',
