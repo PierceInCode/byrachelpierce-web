@@ -359,3 +359,19 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 7. **Styling** lives in `src/components/chrome.css` on the shared tokens only; no inline style objects in the chrome. The skip link focuses `<main>` without drawing a ring around the whole page.
 
 **Known, carried to the Phase 3 polish:** the phone menu stays open if the window is widened past 1024px while open; after choosing a menu link, focus returns to the menu button rather than the new page's content. **Open for BRP-24:** the footer links the `@byrachelpierce` YouTube handle from `SOCIAL`, the mosaic links the channel URL; one of them is wrong.
+
+---
+
+## D28 — Dependency upgrades approved and applied: the critical advisories are closed; the rest wait on named decisions (2026-12-23)
+
+**Context.** The CI audit step added under BRP-11 found 21 advisories on the pinned packages (5 critical, 15 high, 1 moderate), including an unauthenticated remote code execution in Next 15.5.20's Image Optimization API and criticals in next-auth 5.0.0-beta.25 / @auth/core. Rule 7 freezes dependencies; the operator approved three steps on 2026-12-23: `npm audit fix` within pinned ranges, `next` to the latest 15.5.x, `next-auth` to its latest release, each gated on green check, e2e and build. Jira BRP-49, commit f6a9f3c.
+
+**Applied.** next 15.5.31 (exact) and eslint-config-next to match; next-auth 5.0.0-beta.32 (exact; no stable 5.x exists) with @auth/core 0.41.3; in range: undici, ws, postcss (top level), cross-spawn, nanoid, source-map-js, semver, @vercel/blob 2.9, @auth/drizzle-adapter 1.11.3; dev-only vite 6 to 8 (inside vitest's range; `vitest.config.ts` now declares the automatic JSX runtime the Vite 8 way; the ARM64 CI runner has not yet run Vite 8). No application code changed. The magic-link flow was re-tested on a throwaway database. Audit after: 12 advisories, 0 critical, 11 high, 1 moderate.
+
+**Still open, each needing the operator's word:** sharp 0.34.5 (1 high; an in-range fix exists now that Next accepts ^0.35.5); resend 4.8 (5 high via domutils; fix is a major, 6.x); @vercel/blob 2.9 (4 high via zod; fix is a major, 3.x, used only by `scripts/sync-art-blob.ts`); postcss 8.4.31 bundled inside Next (1 high, 1 moderate; fixed only by Next 16, post-launch by decision 9). The CI audit step stays non-blocking until these are closed or formally excepted here.
+
+**Also recorded today:** the operator accepted the interim look of the old pages (new fonts and chrome over the old layouts) until each page is rebuilt in Phase 3.
+
+## D29 — The Chuck-era milestone gates are retired; PLAN.md and Jira BRP are the plan of record (2026-12-23)
+
+`docs/FINAL-BUILD-SPEC.md` sections 5 to 10 and 13 describe milestone gates run by the Chuck plugin (`/chuck:change`, `chuck/M3`, `/chuck:ship`), which was removed on 2026-10-04 (PROGRESS.md). Those gates are not run and not required. The plan of record is `PLAN.md` (2026-10-06, re-planned 2026-12-23) and the Jira project BRPWebsite (key BRP); the engineering rules in CLAUDE.md and the spec's section 3 still apply in full. `docs/` is not edited (rule 8); this entry is the record. Corrections to earlier PROGRESS statements: the mosaic commit facc750 was pushed on 2026-10-04, and M0/M1 landed on `main` with d1e9001 the same day. Jira BRP-13.
