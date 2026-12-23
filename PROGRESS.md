@@ -4,6 +4,8 @@ _Milquetoast's ledger — the single source of truth for "where are we", committ
 
 ## Current state
 
+**2026-12-23, night — Phase 0 complete.** BRP-10 (82262d5) and BRP-12 (65a02e7) closed with D30; every Phase 0 ticket (8 to 13) is done. The remaining approved dependency updates (sharp, resend 6, @vercel/blob 3; D28) are next, then Phase 1 address renames (BRP-15) and Phase 3 page rebuilds. Not pushed.
+
 **2026-12-23, evening — BRP-49 security upgrades applied (f6a9f3c, D28): the critical advisories in next and next-auth are closed; 11 high remain and are listed on the ticket for the operator (sharp in range, resend and @vercel/blob majors, postcss inside Next). BRP-13 records done (D29: Chuck-era gates retired; PROGRESS corrections). Operator accepted the interim look of the old pages. Phase 0 remaining: BRP-10, BRP-12.** Not pushed: development is ahead of origin by the commits since facc750.
 
 **2026-12-23, later — Phase 0 under way, three tickets closed.** BRP-8 (one shared look: global tokens from the mosaic, Boska and Switzer self-hosted, Playfair and Jura removed; D26), BRP-11 (Lighthouse pinned to a local database, CI on development with npm audit, Playwright mobile project, native accessibility checks) and BRP-9 (new header, phone menu, skip link and footer; D27) are committed on development through 8eafb77, each verified by an independent agent (check 262 tests, e2e 144 passed on desktop and Pixel 7, build clean). Not pushed. **Risk raised to the operator:** npm audit shows 5 critical and 15 high advisories on the pinned packages, including next 15.5.20 (image optimisation remote code execution) and next-auth; BRP-49 pulled forward to this week, awaiting the operator's approval to upgrade. **Open with the operator:** whether the interim look of the old pages (new fonts and chrome, old layouts) is acceptable until each is rebuilt. Next: BRP-10 (404, error, share image, manifest, security headers incl. a fonts cache header), BRP-12 (category filter bug, crawlable pagination, collection landing speed), BRP-13 (records), then BRP-49.
@@ -36,6 +38,7 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 
 ## History
 
+- 2026-12-23 — BRP-12 collection fixes (65a02e7) and BRP-10 plumbing pages (82262d5), D30. Phase 0 complete.
 - 2026-12-23 — BRP-49: next 15.5.31, next-auth beta.32, audit fix in range (f6a9f3c, D28). BRP-13: D29 retires the Chuck-era gates; PROGRESS corrected (mosaic pushed 2026-10-04; M0/M1 on main with d1e9001).
 - 2026-12-23 — Phase 0: BRP-8 shared look (6c537c3, D26), BRP-11 repo hygiene (a5fa305), BRP-9 site chrome (8eafb77, D27). Jira re-planned from today (cutover target 2027-02-24). Dependency advisories found by the new CI audit step (BRP-49).
 - 2026-12-23 — Reviewed catalogue database imported locally: `scripts/import-catalogue.ts` (guarded, dry run by default, `*DUPE*` rows excluded, slugs kept), migration 0004 `year_created`, category rules by tag category (D25); tag spelling fixes and merges applied in the catalogue database; `migrate-art-data.ts` deleted. Check green, 249 tests.
