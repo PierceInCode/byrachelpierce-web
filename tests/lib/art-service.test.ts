@@ -71,7 +71,7 @@ describe('searchPaintings', () => {
 
     expect(total).toBe(3);
     expect(paintings.map((p) => p.slug).sort()).toEqual(
-      ['courageous-turtle', 'deep-water-sea-turtle', 'matthews-turtle'].sort(),
+      ['deep-water-sea-turtle', 'matthews-turtle', 'soaring-sea-turtle'].sort(),
     );
   });
 
@@ -133,9 +133,9 @@ describe('searchPaintings within a category', () => {
     expect(siteWide.total).toBe(7);
     expect(inCategory.total).toBe(4);
     expect(slugs(inCategory).sort()).toEqual([
-      'a-colorful-crowd_product',
-      'a-window-to-the-reef_1',
-      'a-window-to-the-reef_2',
+      'a-colorful-crowd',
+      'a-window-to-the-reef-1-triptych',
+      'a-window-to-the-reef-2-triptych',
       'matthews-turtle',
     ]);
   });

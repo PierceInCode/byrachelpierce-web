@@ -10,7 +10,7 @@ import { test, expect } from '@playwright/test';
  *   (not the out-of-range branch, which requires `total > 0`).
  * - `palm-trees?page=999` — `CATEGORY_TAG_MAP['palm-trees'].tags` is just
  *   `['Palm trees']` (tag id 48), seeded on exactly 3 fixture paintings
- *   ("A Surprise Guest", "A Vision of Paradise", "Beach Palms 2"). With
+ *   ("A Surprise Guest (Bobcat)", "A Vision of Paradise", "Beach Palms 2"). With
  *   PAGE_SIZE=24, totalPages=1, so page=999 is unambiguously out of range
  *   (total > 0 && page > totalPages) — this exercises the "page doesn't
  *   exist" branch distinctly from the "genuinely empty category" branch.

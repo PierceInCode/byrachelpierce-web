@@ -3,6 +3,8 @@ import { createClient } from '@libsql/client';
 import { setupTestDb } from '../helpers/db';
 import { seedCatalog } from '../helpers/seed-catalog';
 import catalogFixture from '../fixtures/catalog.json';
+import { slugFromTitle } from '../../scripts/lib/slug';
+import paintingRedirects from '@/lib/redirects/painting-redirects.json';
 
 let sitemap: typeof import('@/app/sitemap').default;
 
@@ -61,9 +63,22 @@ describe('sitemap', () => {
     expect(paintingUrls).toContain(`${BASE}/collection/painting/matthews-turtle`);
     for (const u of paintingUrls) {
       expect(u).toMatch(
-        new RegExp(`^${BASE.replace(/[.]/g, '\\.')}/collection/painting/[a-z0-9._-]+$`),
+        new RegExp(`^${BASE.replace(/[.]/g, '\\.')}/collection/painting/[a-z0-9-]+$`),
       );
     }
+  });
+
+  it('lists only new addresses: title slugs, and none that redirects', async () => {
+    const prefix = `${BASE}/collection/painting/`;
+    const slugs = (await sitemap())
+      .filter((e) => e.url.startsWith(prefix))
+      .map((e) => e.url.slice(prefix.length));
+
+    expect(slugs.sort()).toEqual(
+      catalogFixture.paintings.map((p) => slugFromTitle(p.title)).sort(),
+    );
+    const redirected = new Set(Object.keys(paintingRedirects));
+    expect(slugs.filter((slug) => redirected.has(slug))).toEqual([]);
   });
 
   it('produces no duplicate URLs', async () => {

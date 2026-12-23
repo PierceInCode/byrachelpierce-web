@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 /**
@@ -60,6 +61,31 @@ const WILDCARD_SAMPLES: Array<[string, string]> = [
   ['/post/deeply/nested/slug', '/press'],
   ['/blog/2019/some-old-post', '/press'],
 ];
+
+// Old painting address → current one, or the collection (Jira BRP-15).
+const PAINTINGS = Object.entries(
+  JSON.parse(readFileSync('src/lib/redirects/painting-redirects.json', 'utf8')) as Record<
+    string,
+    string
+  >,
+);
+
+test.describe('old painting addresses (BRP-15)', () => {
+  // Config redirects answer before routing, so the paintings need not be in the test database.
+  test('every entry in the redirect table answers 308 to its destination', async ({ request }) => {
+    test.setTimeout(120_000);
+    expect(PAINTINGS.length).toBeGreaterThan(0);
+    const wrong: string[] = [];
+    for (const [from, to] of PAINTINGS) {
+      const res = await request.get(`/collection/painting/${from}`, { maxRedirects: 0 });
+      const location = res.headers()['location'] ?? '';
+      const expected = to === '/collection' ? to : `/collection/painting/${to}`;
+      if (res.status() !== 308 || new URL(location, 'http://localhost').pathname !== expected)
+        wrong.push(`${from}: ${res.status()} ${location}, expected ${expected}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+});
 
 test.describe('Wix → new-site 308 redirects (M1 item 3)', () => {
   for (const [source, destination] of INTERNAL) {

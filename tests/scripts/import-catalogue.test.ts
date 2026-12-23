@@ -13,7 +13,6 @@ import {
   starredMarker,
   loadCatalogue,
   readSource,
-  slugFromImagePath,
   type SourceData,
 } from '../../scripts/import-catalogue';
 
@@ -81,11 +80,6 @@ describe('helpers', () => {
     expect(starredMarker('Sea *Star*')).toBeNull();
     expect(starredMarker('** Untitled')).toBeNull();
   });
-
-  it('derives an address from the image filename without the hash', () => {
-    expect(slugFromImagePath('web/heron-at-dawn-aaaaaaaa.jpg')).toBe('heron-at-dawn');
-    expect(slugFromImagePath('web/no-hash.jpg')).toBe('no-hash');
-  });
 });
 
 describe('buildCatalogue', () => {
@@ -127,14 +121,58 @@ describe('buildCatalogue', () => {
     );
   });
 
-  it('keeps existing addresses by source id and mints new ones only where none exist', () => {
-    const previous = new Map([[1, 'heron-at-dawn_watercolor']]);
+  const names = (slug: string, hash: string) => ({
+    slug,
+    webImagePath: `web/${slug}-${hash}.jpg`,
+    thumbPath: `thumbs/${slug}-${hash}.jpg`,
+  });
+
+  it('takes addresses and image names from the titles, keeping each image hash', () => {
+    const previous = new Map([
+      [1, names('heron_at_dawn', 'aaaaaaaa')],
+      [4, names('odd-size', 'cccccccc')],
+    ]);
     const { catalogue, report } = buildCatalogue(source, previous);
-    const slugs = Object.fromEntries(catalogue.paintings.map((p) => [p.sourceId, p.slug]));
-    expect(slugs[1]).toBe('heron-at-dawn_watercolor');
-    expect(slugs[4]).toBe('odd-size');
-    expect(slugs[5]).toBe('heron-at-dawn-2');
-    expect(report.newSlugs.map((s) => s.id)).toEqual([4, 5]);
+    expect(catalogue.paintings.map((p) => [p.slug, p.webImagePath, p.thumbPath])).toEqual([
+      [
+        'heron-at-dawn-watercolor',
+        'web/heron-at-dawn-watercolor-aaaaaaaa.jpg',
+        'thumbs/heron-at-dawn-watercolor-aaaaaaaa.jpg',
+      ],
+      ['odd-size', 'web/odd-size-cccccccc.jpg', 'thumbs/odd-size-cccccccc.jpg'],
+      [
+        'heron-at-dawn-oil-on-canvas',
+        'web/heron-at-dawn-oil-on-canvas-dddddddd.jpg',
+        'thumbs/heron-at-dawn-oil-on-canvas-dddddddd.jpg',
+      ],
+    ]);
+    expect(report.changedSlugs).toEqual([
+      { id: 1, from: 'heron_at_dawn', to: 'heron-at-dawn-watercolor' },
+    ]);
+    expect(report.newSlugs.map((s) => s.id)).toEqual([5]);
+    expect(report.imagesToRename).toBe(4);
+    const text = formatReport(report, source);
+    expect(text).toContain('addresses that change: 1');
+    expect(text).toContain('image files to rename: 4');
+  });
+
+  it('plans each image rename from its last name, then its original name at the source', () => {
+    const previous = new Map([[1, names('heron_at_dawn', 'aaaaaaaa')]]);
+    const { imageRenames } = buildCatalogue(source, previous);
+    expect(imageRenames[0]).toEqual({
+      from: ['web/heron_at_dawn-aaaaaaaa.jpg', 'web/heron-at-dawn-aaaaaaaa.jpg'],
+      to: 'web/heron-at-dawn-watercolor-aaaaaaaa.jpg',
+    });
+    // Painting 4 already has the right name everywhere, so it is not in the plan.
+    expect(imageRenames.some((r) => r.to.includes('odd-size'))).toBe(false);
+  });
+
+  it('gives the same result when run again on its own output', () => {
+    const first = buildCatalogue(source, new Map()).catalogue;
+    const again = buildCatalogue(source, new Map(first.paintings.map((p) => [p.sourceId, p])));
+    expect(again.catalogue).toEqual(first);
+    expect(again.report.changedSlugs).toEqual([]);
+    expect(again.report.imagesToRename).toBe(0);
   });
 
   it('carries the year and inch fields, turning blanks into null', () => {
@@ -183,7 +221,7 @@ describe('loadCatalogue', () => {
     ).rows[0];
     expect(row).toMatchObject({
       id: 1,
-      slug: 'heron-at-dawn',
+      slug: 'heron-at-dawn-watercolor',
       year_created: '2024',
       width_in: 24,
       height_in: 36,

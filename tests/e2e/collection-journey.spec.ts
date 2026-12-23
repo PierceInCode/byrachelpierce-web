@@ -13,10 +13,10 @@ import { test, expect } from '@playwright/test';
  * - `birds-wildlife` (CATEGORY_TAG_MAP tags: Flamingos, Roseate spoonbills,
  *   Pelicans, Herons, Egrets, Parrots, Shorebirds, Owls, Birds of prey,
  *   Other birds, Dogs, Cats, Longhorn cattle, Other mammals) matches exactly
- *   5 fixture paintings by their seeded paintingTags rows: "ABirder'sDream"
+ *   5 fixture paintings by their seeded paintingTags rows: "A Birder's Dream"
  *   (Pelicans/Herons/Roseate spoonbills/Shorebirds), "A Pair of Roseates"
- *   (Flamingos), "A Surprise Guest" (Other mammals), "All These Cats" (Cats),
- *   "Birds Heading to NYC" (Pelicans/Herons/Shorebirds). (Verified directly
+ *   (Flamingos), "A Surprise Guest (Bobcat)" (Other mammals), "All These Cats" (Cats),
+ *   "Birds Beachin' It" (Pelicans/Herons/Shorebirds). (Verified directly
  *   against a live e2e run after an initial manual count of 3 undercounted
  *   two paintings tagged Flamingos/Other mammals — fixed here to match
  *   reality rather than the original guess.)
@@ -31,7 +31,7 @@ import { test, expect } from '@playwright/test';
  *   true behavior: an explicit page=2 request against a category that has
  *   real (but too few) results lands on the honest "page doesn't exist"
  *   empty state, not a silent blank/broken page.
- * - Title search for "turtle" matches "Matthew's Turtle", "Courageous
+ * - Title search for "turtle" matches "Matthew's Turtle", "Soaring Sea
  *   Turtle", and "Deep Water Sea Turtle" — verified against fixture titles.
  */
 
@@ -112,9 +112,9 @@ test.describe('collection browse/filter/paginate/search', () => {
     await expect(page.locator('[data-testid="artwork-title"]')).toHaveCount(3);
     const titles = await page.locator('[data-testid="artwork-title"]').allTextContents();
     expect(titles.sort()).toEqual([
-      'Courageous Turtle',
       'Deep Water Sea Turtle',
       "Matthew's Turtle",
+      'Soaring Sea Turtle',
     ]);
 
     // Changing the query changes the result set.

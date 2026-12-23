@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import { COLLECTION_CATEGORIES } from './src/lib/constants';
+import paintingRedirects from './src/lib/redirects/painting-redirects.json';
 
 /**
  * Wix → new-site redirect map (M1 item 3, operator-approved ESCALATIONS E6,
@@ -62,6 +63,17 @@ export const redirectRules = [
   { source: '/items', destination: SHOP_URL, permanent: true },
   { source: '/jewelry', destination: SHOP_URL, permanent: true },
 ] as const;
+
+/**
+ * Old painting addresses → where each one goes now. The table is written by
+ * scripts/import-catalogue.ts whenever a title correction moves a page; its
+ * values are painting slugs, or a path starting with "/" (the collection).
+ */
+export const paintingRedirectRules = Object.entries(paintingRedirects).map(([from, to]) => ({
+  source: `/collection/painting/${from}`,
+  destination: to.startsWith('/') ? to : `/collection/painting/${to}`,
+  permanent: true,
+}));
 
 /**
  * Sends /collection/<unknown category> to an address with no route, so the
@@ -129,10 +141,9 @@ const nextConfig: NextConfig = {
   // corner, exactly where the dev-tools badge sits; it covers the panel's links
   // on a phone-sized screen, so it is switched off. Build errors still show.
   devIndicators: false,
-  // Wix → new-site 308 redirects (M1 item 3). Single source of truth is
-  // redirectRules above.
+  // 308 redirects: the Wix map (M1 item 3) and the old painting addresses, both above.
   async redirects() {
-    return [...redirectRules];
+    return [...redirectRules, ...paintingRedirectRules];
   },
   async rewrites() {
     return [unknownCategoryRewrite];

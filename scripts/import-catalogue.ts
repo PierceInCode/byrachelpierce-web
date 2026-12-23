@@ -4,11 +4,15 @@
  *
  * The source of truth for paintings is `ArtDatabase/art_collection.db`, the
  * SQLite file the gallery edits with `art_admin.py`. This script reads it and
- * writes two things:
+ * writes four things:
  *
  *   1. `scripts/art-data.json`, the committed catalogue file that the mosaic
  *      build, the fixtures and the tests work from.
- *   2. The local file database (`file:./dev.db` or whatever `--db` names),
+ *   2. `src/lib/redirects/painting-redirects.json`, the committed table that
+ *      sends every address a painting used to have to the one it has now.
+ *   3. The names of the local images in `public/art/{web,thumbs}`, which follow
+ *      the addresses. The database files at the source are never changed.
+ *   4. The local file database (`file:./dev.db` or whatever `--db` names),
  *      where the catalogue tables are replaced wholesale, keeping the
  *      database id equal to the source id.
  *
@@ -19,21 +23,28 @@
  *     report under its note, and comes back once the note is removed at the
  *     source.
  *   - A row with no web image is left out (it cannot be shown).
- *   - Page addresses (slugs) are kept from the current catalogue file, keyed
- *     on the source id, so an import never changes an address by itself.
- *     A painting that has no address yet gets one from its image filename.
- *     Renaming addresses is a separate, deliberate step (BRP-15).
+ *   - Page addresses (slugs) come from the titles (BRP-15), so correcting a
+ *     title moves the page. The old address is added to the redirect table,
+ *     which only grows. Paintings that share a title are told apart by medium,
+ *     else by number (scripts/lib/slug.ts).
  *   - Tags, tag categories and tag links are copied verbatim with their ids.
  *   - Nothing is guessed: an empty field stays empty, and odd values (a size
  *     with no width, two paintings with one title) are reported, not fixed.
  *
  * Safety:
  *   - Dry run by default: prints the report and writes nothing.
- *   - `--apply` writes the catalogue file and loads the database.
+ *   - `--apply` renames the local images, writes the catalogue file and the
+ *     redirect table, and loads the database.
  *   - The database target must be a local `file:` URL; anything else is
  *     refused, except through `--prod` below.
  *
  * Run: npm run import:catalogue [-- --apply] [--source <path>] [--db file:./dev.db]
+ *      [--older-catalogue <file>]
+ *
+ * `--older-catalogue` (repeatable, oldest first) names an earlier version of the
+ * catalogue file whose addresses should also redirect. The import only sees the
+ * version it replaces, so this is how addresses that left before the redirect
+ * table existed get into it.
  *
  * Loading the live database (BRP-48), run by the operator only:
  *
@@ -42,7 +53,7 @@
  *   - Uses the commented production lines of `.env.local` (see backup-prod.ts).
  *   - Refuses unless the source still matches the committed catalogue file,
  *     because the committed mosaic links to those addresses. It never writes
- *     the catalogue file or the mosaic itself.
+ *     the catalogue file, the redirect table, the images or the mosaic itself.
  *   - Dry run by default. `--apply` backs up every table to `backups/`, loads
  *     the catalogue in one all-or-nothing step, and reads the result back.
  */
@@ -51,17 +62,26 @@ import { config } from 'dotenv';
 config({ path: '.env.local' });
 
 import { createClient, type Client, type InStatement, type InValue } from '@libsql/client';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { backupTables, readProdCreds, resolveBackupDate } from './backup-prod';
 import { isLocalFileUrl } from './db-push-dev';
 import { isMain } from './lib/entrypoint';
+import {
+  formatRedirectReport,
+  updateRedirects,
+  type RedirectTable,
+} from './lib/painting-redirects';
+import { renamedImagePath, renameImages, type ImageRename } from './lib/rename-images';
+import { disambiguate } from './lib/slug';
 import type { CatalogFixture } from '../tests/helpers/seed-catalog';
 
 export const DEFAULT_SOURCE = path.resolve('..', 'ArtDatabase', 'art_collection.db');
 export const CATALOGUE_FILE = 'scripts/art-data.json';
+export const REDIRECTS_FILE = 'src/lib/redirects/painting-redirects.json';
+const ART_DIR = 'public/art';
 /** A working note the gallery puts at the front of a title, such as `*DUPE*`. */
 const STARRED_MARKER = /^\*[^*]+\*/;
 
@@ -105,6 +125,10 @@ export interface ImportReport {
   flagged: { id: number; title: string; marker: string }[];
   noImage: { id: number; title: string }[];
   newSlugs: { id: number; slug: string }[];
+  /** Paintings whose address differs from the one in the previous catalogue. */
+  changedSlugs: { id: number; from: string; to: string }[];
+  /** Image files whose current name differs from the one the catalogue now uses. */
+  imagesToRename: number;
   warnings: string[];
 }
 
@@ -117,12 +141,6 @@ export function blankToNull(value: string | null | undefined): string | null {
 /** The starred note at the front of a title, in capitals, or null when there is none. */
 export function starredMarker(title: string): string | null {
   return STARRED_MARKER.exec(title.trim())?.[0].toUpperCase() ?? null;
-}
-
-/** The address derived from a web filename: `web/some-title-a1b2c3d4.jpg` -> `some-title`. */
-export function slugFromImagePath(webImagePath: string): string {
-  const name = path.basename(webImagePath).replace(/\.[^.]+$/, '');
-  return name.replace(/-[a-f0-9]{8}$/, '');
 }
 
 /** Read everything the import needs from the catalogue database. */
@@ -148,17 +166,32 @@ export async function readSource(client: Client): Promise<SourceData> {
   };
 }
 
+/** What a painting's address and images were called in the catalogue being replaced. */
+export type PreviousNames = Pick<
+  CatalogFixture['paintings'][number],
+  'slug' | 'webImagePath' | 'thumbPath'
+>;
+
 /**
- * Turn the source rows into the catalogue file shape, keeping existing
- * addresses. Pure: no I/O.
+ * Turn the source rows into the catalogue file shape, with addresses and image
+ * names from the titles, plus the renames that make the local image files
+ * match. Pure: no I/O.
  */
 export function buildCatalogue(
   source: SourceData,
-  previousSlugs: Map<number, string>,
-): { catalogue: CatalogFixture; report: ImportReport } {
-  const report: ImportReport = { kept: 0, flagged: [], noImage: [], newSlugs: [], warnings: [] };
-  const usedSlugs = new Set<string>();
-  const paintings: CatalogFixture['paintings'] = [];
+  previous: Map<number, PreviousNames>,
+): { catalogue: CatalogFixture; report: ImportReport; imageRenames: ImageRename[] } {
+  const report: ImportReport = {
+    kept: 0,
+    flagged: [],
+    noImage: [],
+    newSlugs: [],
+    changedSlugs: [],
+    imagesToRename: 0,
+    warnings: [],
+  };
+  const imageRenames: ImageRename[] = [];
+  const kept: { row: SourcePainting; title: string; web: string; thumb: string }[] = [];
 
   for (const p of source.paintings) {
     const title = p.title.trim();
@@ -174,21 +207,31 @@ export function buildCatalogue(
       continue;
     }
 
-    let slug = previousSlugs.get(p.id);
-    if (!slug) {
-      const base = slugFromImagePath(webImagePath);
-      slug = base;
-      let n = 2;
-      while (usedSlugs.has(slug) || [...previousSlugs.values()].includes(slug))
-        slug = `${base}-${n++}`;
-      report.newSlugs.push({ id: p.id, slug });
+    kept.push({ row: p, title, web: webImagePath, thumb: thumbPath });
+  }
+
+  const slugs = disambiguate(
+    kept.map(({ row, title }) => ({ id: row.id, title, medium: blankToNull(row.medium) })),
+  );
+  const paintings: CatalogFixture['paintings'] = [];
+  for (const { row: p, title, web, thumb } of kept) {
+    const slug = slugs.get(p.id)!;
+    const before = previous.get(p.id);
+    if (!before) report.newSlugs.push({ id: p.id, slug });
+    else if (before.slug !== slug)
+      report.changedSlugs.push({ id: p.id, from: before.slug, to: slug });
+
+    // The source keeps the original image names; the files are named as in the last import.
+    const webImagePath = renamedImagePath(web, slug);
+    const thumbPath = renamedImagePath(thumb, slug);
+    for (const [to, last, original] of [
+      [webImagePath, before?.webImagePath, web],
+      [thumbPath, before?.thumbPath, thumb],
+    ] as const) {
+      if ((last ?? original) !== to) report.imagesToRename++;
+      const from = [...new Set([last ?? original, original])].filter((name) => name !== to);
+      if (from.length > 0) imageRenames.push({ from, to });
     }
-    if (usedSlugs.has(slug)) {
-      report.warnings.push(
-        `painting ${p.id}: address "${slug}" is already used by another painting`,
-      );
-    }
-    usedSlugs.add(slug);
 
     const widthIn = p.width_in ?? null;
     const heightIn = p.height_in ?? null;
@@ -255,7 +298,7 @@ export function buildCatalogue(
         confidence: pt.confidence,
       })),
   };
-  return { catalogue, report };
+  return { catalogue, report, imageRenames };
 }
 
 const PAINTING_COLUMNS = [
@@ -392,6 +435,9 @@ export function formatReport(report: ImportReport, source: SourceData): string {
     ...report.noImage.map((d) => `  ${d.id}  ${d.title}`),
     `new addresses: ${report.newSlugs.length}`,
     ...report.newSlugs.map((s) => `  ${s.id}  /collection/painting/${s.slug}`),
+    `addresses that change: ${report.changedSlugs.length}`,
+    ...report.changedSlugs.map((s) => `  ${s.id}  ${s.from} -> ${s.to}`),
+    `image files to rename: ${report.imagesToRename}`,
     `warnings: ${report.warnings.length}`,
     ...report.warnings.map((w) => `  ${w}`),
   ];
@@ -656,23 +702,34 @@ export function parseProdArgs(
   return { apply, source };
 }
 
-/** Read the source and build the catalogue, keeping the committed file's addresses. */
+const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) as T;
+
+/** Read the source and build the catalogue, comparing it with the committed file. */
 async function buildFromSource(sourcePath: string): Promise<{
   committed: CatalogFixture;
   catalogue: CatalogFixture;
+  imageRenames: ImageRename[];
+  /** Every title at the source by id, including the paintings left out. */
+  sourceTitles: Map<number, string>;
   reportText: string;
 }> {
   const committed = existsSync(CATALOGUE_FILE)
-    ? (JSON.parse(readFileSync(CATALOGUE_FILE, 'utf8')) as CatalogFixture)
+    ? readJson<CatalogFixture>(CATALOGUE_FILE)
     : { paintings: [], tagCategories: [], tags: [], paintingTags: [] };
-  const previousSlugs = new Map(committed.paintings.map((p) => [p.sourceId, p.slug]));
+  const previous = new Map(committed.paintings.map((p) => [p.sourceId, p]));
 
   const sourceClient = createClient({ url: `file:${sourcePath}` });
   const source = await readSource(sourceClient);
   sourceClient.close();
 
-  const { catalogue, report } = buildCatalogue(source, previousSlugs);
-  return { committed, catalogue, reportText: formatReport(report, source) };
+  const { catalogue, report, imageRenames } = buildCatalogue(source, previous);
+  return {
+    committed,
+    catalogue,
+    imageRenames,
+    sourceTitles: new Map(source.paintings.map((p) => [p.id, p.title])),
+    reportText: formatReport(report, source),
+  };
 }
 
 async function prodMain(argv: string[]): Promise<number> {
@@ -728,6 +785,12 @@ function argValue(flag: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
+function argValues(flag: string): string[] {
+  return process.argv.flatMap((arg, i) =>
+    arg === flag && process.argv[i + 1] ? [process.argv[i + 1]] : [],
+  );
+}
+
 async function main(): Promise<void> {
   if (process.argv.includes('--prod')) {
     process.exitCode = await prodMain(process.argv.slice(2));
@@ -749,21 +812,39 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const { catalogue, reportText } = await buildFromSource(sourcePath);
+  const { committed, catalogue, imageRenames, sourceTitles, reportText } =
+    await buildFromSource(sourcePath);
+  const redirects = updateRedirects({
+    table: existsSync(REDIRECTS_FILE) ? readJson<RedirectTable>(REDIRECTS_FILE) : {},
+    older: argValues('--older-catalogue').map((file) => readJson<CatalogFixture>(file).paintings),
+    previous: committed.paintings,
+    next: catalogue.paintings,
+    sourceTitles,
+  });
   console.log(
     `import-catalogue: ${apply ? 'APPLY' : 'DRY RUN'}\nsource: ${sourcePath}\ndatabase: ${dbUrl}\n`,
   );
   console.log(reportText);
+  console.log(formatRedirectReport(redirects.table, redirects.report));
 
   if (!apply) {
     console.log(
-      '\nDry run: nothing written. Re-run with --apply to write the catalogue file and load the database.',
+      '\nDry run: nothing written. Re-run with --apply to rename the images, write the catalogue file and the redirect table, and load the database.',
     );
     return;
   }
 
+  const images = renameImages(imageRenames, ART_DIR);
+  console.log(
+    `\nimages: ${images.renamed} renamed, ${images.already} already had the new name, ${images.missing.length} not found`,
+  );
+  images.missing.forEach((name) => console.log(`  not found: ${name}`));
+
+  // Written together: the next run works out what moved by comparing with these two.
+  mkdirSync(path.dirname(REDIRECTS_FILE), { recursive: true });
+  writeFileSync(REDIRECTS_FILE, JSON.stringify(redirects.table, null, 2) + '\n');
   writeFileSync(CATALOGUE_FILE, JSON.stringify(catalogue) + '\n');
-  console.log(`\nwrote ${CATALOGUE_FILE}`);
+  console.log(`wrote ${REDIRECTS_FILE} and ${CATALOGUE_FILE}`);
 
   const client = createClient({ url: dbUrl });
   await loadCatalogue(client, catalogue);

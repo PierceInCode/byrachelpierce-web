@@ -9,7 +9,7 @@ import { test, expect } from '@playwright/test';
  *   `getAvailabilityDisplay` (src/lib/availability.ts), so it hits the
  *   `variant: 'literal'` branch and the raw string is rendered verbatim as
  *   plain text (no cta, no "sold" badge styling).
- * - `abirdersdream` ("ABirder'sDream") has `availability: null` —
+ * - `a-birders-dream` ("A Birder's Dream") has `availability: null` —
  *   `getAvailabilityDisplay` returns `null`, so the whole "Availability" `dt`
  *   is omitted entirely (Architecture §5.3: unknown availability shows no
  *   claim at all, not a fabricated default).
@@ -27,8 +27,8 @@ test.describe('painting detail page render', () => {
   });
 
   test('a painting with no availability data shows no availability claim', async ({ page }) => {
-    await page.goto('/collection/painting/abirdersdream');
-    await expect(page.getByRole('heading', { name: "ABirder'sDream" })).toBeVisible();
+    await page.goto('/collection/painting/a-birders-dream');
+    await expect(page.getByRole('heading', { name: "A Birder's Dream" })).toBeVisible();
     await expect(page.getByText('Availability')).not.toBeVisible();
   });
 });
