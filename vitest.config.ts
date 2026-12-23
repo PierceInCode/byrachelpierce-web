@@ -11,9 +11,9 @@ export default defineConfig({
   // rendered via @testing-library/react need the automatic JSX runtime so
   // test files don't need `import React from 'react'`. tsconfig.json's
   // "jsx": "preserve" is for Next's own SWC build and doesn't apply to
-  // Vitest's esbuild transform. See DECISIONS.md.
-  esbuild: {
-    jsx: 'automatic',
+  // Vitest's Oxc transform (Vite 8). See DECISIONS.md.
+  oxc: {
+    jsx: { runtime: 'automatic' },
   },
   test: {
     environment: 'node',
