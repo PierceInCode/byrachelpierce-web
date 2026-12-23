@@ -403,3 +403,13 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 **Node.** `@vercel/blob` 3 requires Node 22+. Vercel already builds this project on Node 24 and stopped accepting Node 20 in October 2026, so `ci.yml` (`node-version: 22`), `package.json` (`engines >=22 <25`) and the CLAUDE.md environment line now say 22 or later. `scripts/sync-art-blob.ts` must be run on Node 22+.
 
 **What remains.** `npm audit --omit=dev --audit-level=high` is down from 21 advisories to the four on the `postcss` copy bundled inside Next 15 (one high, fix only in Next 16); so the CI audit step keeps `continue-on-error` until the Next 16 upgrade after launch (D28). Findings for BRP-34, not caused by the upgrade: the check-in route logs `trail_email_failed` only when the send promise rejects, which the email module never does, so a failed send leaves no log line carrying the user id; and the email unit tests assert only the `html` argument.
+
+---
+
+## D32 — Live-database migrations run through `scripts/apply-migration.ts`, by the operator, from his terminal (2026-12-23)
+
+**Context.** The first push of `development` (bb44eb5) passed CI but failed its Vercel preview build: the painting pages now read `year_created`, and the live database did not have the column (migration 0004). I had known both facts for hours and did not connect them before pushing; the operator rightly objected. I also sent him to the Turso website, which he has never used; the repo's own backup script already reaches the live database from this machine, so that was the wrong door.
+
+**Decision.** One reviewed migration file at a time is applied with `npx tsx scripts/apply-migration.ts drizzle/<file>.sql --apply`, run by the operator (iron rule 1). The script names the target (host name only), pre-checks every ADD COLUMN, dry-runs by default, backs up every table before writing, and re-checks after. It reads the same commented production credentials as `backup-prod.ts` and prints no token. It does **not** write drizzle's `__drizzle_migrations` history table: production migrations have always been applied by hand here, so `drizzle-kit migrate` must never be pointed at production, or it will try to replay files. If a history table is ever wanted, that is a separate decision.
+
+**Rule for me (also saved to memory).** Before any push or deploy, list what the branch needs that the live environment may lack (schema columns, env vars, Blob files, Node version) and say so first, with the operator's exact action.
