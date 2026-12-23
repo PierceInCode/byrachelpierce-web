@@ -9,7 +9,8 @@ import {
   blankToNull,
   buildCatalogue,
   countCatalogue,
-  isDuplicateMarked,
+  formatReport,
+  starredMarker,
   loadCatalogue,
   readSource,
   slugFromImagePath,
@@ -72,10 +73,13 @@ describe('helpers', () => {
     expect(blankToNull(' 2024 ')).toBe('2024');
   });
 
-  it('recognises the duplicate marker regardless of case or leading spaces', () => {
-    expect(isDuplicateMarked('*DUPE*Something')).toBe(true);
-    expect(isDuplicateMarked('  *dupe* something')).toBe(true);
-    expect(isDuplicateMarked('Something *DUPE*')).toBe(false);
+  it('reads a starred note at the front of a title, whatever its case or leading spaces', () => {
+    expect(starredMarker('*DUPE*Something')).toBe('*DUPE*');
+    expect(starredMarker('  *dupe* something')).toBe('*DUPE*');
+    expect(starredMarker('*NEEDS ROTATED*Low Tide')).toBe('*NEEDS ROTATED*');
+    expect(starredMarker('Something *DUPE*')).toBeNull();
+    expect(starredMarker('Sea *Star*')).toBeNull();
+    expect(starredMarker('** Untitled')).toBeNull();
   });
 
   it('derives an address from the image filename without the hash', () => {
@@ -85,12 +89,42 @@ describe('helpers', () => {
 });
 
 describe('buildCatalogue', () => {
-  it('keeps real paintings, leaves out duplicates and image-less rows, and reports them', () => {
+  it('keeps real paintings, leaves out flagged and image-less rows, and reports them', () => {
     const { catalogue, report } = buildCatalogue(source, new Map());
     expect(catalogue.paintings.map((p) => p.sourceId)).toEqual([1, 4, 5]);
     expect(report.kept).toBe(3);
-    expect(report.duplicates).toEqual([{ id: 2, title: '*DUPE*Heron At Dawn Watercolor' }]);
+    expect(report.flagged).toEqual([
+      { id: 2, title: '*DUPE*Heron At Dawn Watercolor', marker: '*DUPE*' },
+    ]);
     expect(report.noImage).toEqual([{ id: 3, title: 'Source Only' }]);
+  });
+
+  it('leaves out every starred title, lists them by marker, and keeps an asterisk elsewhere', () => {
+    const titled = (id: number, title: string) => ({ ...source.paintings[0], id, title });
+    const starred: SourceData = {
+      ...source,
+      paintings: [
+        titled(1, '*DUPE*Low Tide'),
+        titled(2, '*NEEDS ROTATED*Egret'),
+        titled(3, '*DELETE* Old Scan'),
+        titled(4, 'Plain Heron'),
+        titled(5, 'Sea *Star*'),
+        titled(6, '*needs rotated* Pelican'),
+      ],
+    };
+    const { catalogue, report } = buildCatalogue(starred, new Map());
+    expect(catalogue.paintings.map((p) => p.title)).toEqual(['Plain Heron', 'Sea *Star*']);
+    expect(formatReport(report, starred)).toContain(
+      [
+        'left out, flagged *DUPE*: 1',
+        '  1  *DUPE*Low Tide',
+        'left out, flagged *NEEDS ROTATED*: 2',
+        '  2  *NEEDS ROTATED*Egret',
+        '  6  *needs rotated* Pelican',
+        'left out, flagged *DELETE*: 1',
+        '  3  *DELETE* Old Scan',
+      ].join('\n'),
+    );
   });
 
   it('keeps existing addresses by source id and mints new ones only where none exist', () => {

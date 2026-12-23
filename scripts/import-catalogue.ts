@@ -13,8 +13,11 @@
  *      database id equal to the source id.
  *
  * Rules:
- *   - A row whose title starts with `*DUPE*` is the gallery's way of marking a
- *     record as a duplicate. It is left out and listed in the report.
+ *   - A title that begins with a starred note (`*DUPE*`, `*NEEDS ROTATED*`,
+ *     `*DELETE*`, or any other `*SOMETHING*`) is the gallery's way of flagging a
+ *     record that is not ready to be shown. It is left out and listed in the
+ *     report under its note, and comes back once the note is removed at the
+ *     source.
  *   - A row with no web image is left out (it cannot be shown).
  *   - Page addresses (slugs) are kept from the current catalogue file, keyed
  *     on the source id, so an import never changes an address by itself.
@@ -28,27 +31,39 @@
  *   - Dry run by default: prints the report and writes nothing.
  *   - `--apply` writes the catalogue file and loads the database.
  *   - The database target must be a local `file:` URL; anything else is
- *     refused. Production is loaded by the operator in a separate step with a
- *     backup first (BRP-48).
+ *     refused, except through `--prod` below.
  *
  * Run: npm run import:catalogue [-- --apply] [--source <path>] [--db file:./dev.db]
+ *
+ * Loading the live database (BRP-48), run by the operator only:
+ *
+ *   npx tsx scripts/import-catalogue.ts --prod [--apply] [--source <path>]
+ *
+ *   - Uses the commented production lines of `.env.local` (see backup-prod.ts).
+ *   - Refuses unless the source still matches the committed catalogue file,
+ *     because the committed mosaic links to those addresses. It never writes
+ *     the catalogue file or the mosaic itself.
+ *   - Dry run by default. `--apply` backs up every table to `backups/`, loads
+ *     the catalogue in one all-or-nothing step, and reads the result back.
  */
 
 import { config } from 'dotenv';
 config({ path: '.env.local' });
 
-import { createClient, type Client } from '@libsql/client';
+import { createClient, type Client, type InStatement, type InValue } from '@libsql/client';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { backupTables, readProdCreds, resolveBackupDate } from './backup-prod';
 import { isLocalFileUrl } from './db-push-dev';
 import { isMain } from './lib/entrypoint';
 import type { CatalogFixture } from '../tests/helpers/seed-catalog';
 
 export const DEFAULT_SOURCE = path.resolve('..', 'ArtDatabase', 'art_collection.db');
 export const CATALOGUE_FILE = 'scripts/art-data.json';
-/** The gallery marks a duplicate record by putting this at the front of its title. */
-export const DUPLICATE_MARKER = '*DUPE*';
+/** A working note the gallery puts at the front of a title, such as `*DUPE*`. */
+const STARRED_MARKER = /^\*[^*]+\*/;
 
 export interface SourcePainting {
   id: number;
@@ -87,7 +102,7 @@ export interface SourceData {
 
 export interface ImportReport {
   kept: number;
-  duplicates: { id: number; title: string }[];
+  flagged: { id: number; title: string; marker: string }[];
   noImage: { id: number; title: string }[];
   newSlugs: { id: number; slug: string }[];
   warnings: string[];
@@ -99,8 +114,9 @@ export function blankToNull(value: string | null | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
-export function isDuplicateMarked(title: string): boolean {
-  return title.trim().toUpperCase().startsWith(DUPLICATE_MARKER);
+/** The starred note at the front of a title, in capitals, or null when there is none. */
+export function starredMarker(title: string): string | null {
+  return STARRED_MARKER.exec(title.trim())?.[0].toUpperCase() ?? null;
 }
 
 /** The address derived from a web filename: `web/some-title-a1b2c3d4.jpg` -> `some-title`. */
@@ -140,14 +156,15 @@ export function buildCatalogue(
   source: SourceData,
   previousSlugs: Map<number, string>,
 ): { catalogue: CatalogFixture; report: ImportReport } {
-  const report: ImportReport = { kept: 0, duplicates: [], noImage: [], newSlugs: [], warnings: [] };
+  const report: ImportReport = { kept: 0, flagged: [], noImage: [], newSlugs: [], warnings: [] };
   const usedSlugs = new Set<string>();
   const paintings: CatalogFixture['paintings'] = [];
 
   for (const p of source.paintings) {
     const title = p.title.trim();
-    if (isDuplicateMarked(title)) {
-      report.duplicates.push({ id: p.id, title });
+    const marker = starredMarker(title);
+    if (marker) {
+      report.flagged.push({ id: p.id, title, marker });
       continue;
     }
     const webImagePath = blankToNull(p.web_image_path);
@@ -241,37 +258,74 @@ export function buildCatalogue(
   return { catalogue, report };
 }
 
+const PAINTING_COLUMNS = [
+  'id',
+  'title',
+  'slug',
+  'medium',
+  'format_type',
+  'location',
+  'physical_size',
+  'availability',
+  'series',
+  'notes',
+  'width_px',
+  'height_px',
+  'orientation',
+  'web_image_path',
+  'thumb_path',
+  'created_at',
+  'updated_at',
+  'year_created',
+  'width_in',
+  'height_in',
+  'depth_in',
+];
+
+/** INSERT statements of up to 100 rows each. */
+function insertRows(table: string, columns: string[], rows: InValue[][]): InStatement[] {
+  const statements: InStatement[] = [];
+  const placeholders = `(${columns.map(() => '?').join(', ')})`;
+  for (let i = 0; i < rows.length; i += 100) {
+    const chunk = rows.slice(i, i + 100);
+    statements.push({
+      sql: `INSERT INTO ${table} (${columns.join(', ')}) VALUES ${chunk.map(() => placeholders).join(', ')}`,
+      args: chunk.flat(),
+    });
+  }
+  return statements;
+}
+
 /**
  * Replace the catalogue tables in a site database with the catalogue, in one
  * transaction, keeping database id = source id. Everything else in the
  * database (users, trail progress) is untouched.
+ *
+ * Sent as one batch, which commits whole or not at all. A statement-by-statement
+ * transaction would need thousands of round trips to the live database, and
+ * Turso ends an interactive transaction after 5 seconds.
  */
 export async function loadCatalogue(client: Client, catalogue: CatalogFixture): Promise<void> {
-  const tx = await client.transaction('write');
-  try {
-    await tx.execute('DELETE FROM painting_tags');
-    await tx.execute('DELETE FROM paintings');
-    await tx.execute('DELETE FROM tags');
-    await tx.execute('DELETE FROM tag_categories');
-    for (const c of catalogue.tagCategories) {
-      await tx.execute({
-        sql: 'INSERT INTO tag_categories (id, name, sort_order) VALUES (?, ?, ?)',
-        args: [c.id, c.name, c.sort_order],
-      });
-    }
-    for (const t of catalogue.tags) {
-      await tx.execute({
-        sql: 'INSERT INTO tags (id, category_id, name, sort_order) VALUES (?, ?, ?, ?)',
-        args: [t.id, t.category_id, t.name, t.sort_order],
-      });
-    }
-    for (const p of catalogue.paintings) {
-      await tx.execute({
-        sql: `INSERT INTO paintings (id, title, slug, medium, format_type, location, physical_size,
-                availability, series, notes, width_px, height_px, orientation, web_image_path,
-                thumb_path, created_at, updated_at, year_created, width_in, height_in, depth_in)
-              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        args: [
+  await client.batch(
+    [
+      'DELETE FROM painting_tags',
+      'DELETE FROM paintings',
+      'DELETE FROM tags',
+      'DELETE FROM tag_categories',
+      ...insertRows(
+        'tag_categories',
+        ['id', 'name', 'sort_order'],
+        catalogue.tagCategories.map((c) => [c.id, c.name, c.sort_order]),
+      ),
+      ...insertRows(
+        'tags',
+        ['id', 'category_id', 'name', 'sort_order'],
+        catalogue.tags.map((t) => [t.id, t.category_id, t.name, t.sort_order]),
+      ),
+      ...insertRows(
+        'paintings',
+        PAINTING_COLUMNS,
+        catalogue.paintings.map((p) => [
           p.sourceId,
           p.title,
           p.slug,
@@ -293,20 +347,16 @@ export async function loadCatalogue(client: Client, catalogue: CatalogFixture): 
           p.widthIn ?? null,
           p.heightIn ?? null,
           p.depthIn ?? null,
-        ],
-      });
-    }
-    for (const pt of catalogue.paintingTags) {
-      await tx.execute({
-        sql: 'INSERT INTO painting_tags (painting_id, tag_id, source, confidence) VALUES (?, ?, ?, ?)',
-        args: [pt.paintingId, pt.tagId, pt.source, pt.confidence],
-      });
-    }
-    await tx.commit();
-  } catch (error) {
-    await tx.rollback();
-    throw error;
-  }
+        ]),
+      ),
+      ...insertRows(
+        'painting_tags',
+        ['painting_id', 'tag_id', 'source', 'confidence'],
+        catalogue.paintingTags.map((pt) => [pt.paintingId, pt.tagId, pt.source, pt.confidence]),
+      ),
+    ],
+    'write',
+  );
 }
 
 /** Counts after a load, for the verification line. */
@@ -322,12 +372,22 @@ export async function countCatalogue(
   };
 }
 
+/** The flagged paintings, one block per note, in the order the notes first appear. */
+function flaggedLines(flagged: ImportReport['flagged']): string[] {
+  if (flagged.length === 0) return ['left out, flagged with a starred note: 0'];
+  const groups = new Map<string, ImportReport['flagged']>();
+  for (const f of flagged) groups.set(f.marker, [...(groups.get(f.marker) ?? []), f]);
+  return [...groups].flatMap(([marker, rows]) => [
+    `left out, flagged ${marker}: ${rows.length}`,
+    ...rows.map((r) => `  ${r.id}  ${r.title}`),
+  ]);
+}
+
 export function formatReport(report: ImportReport, source: SourceData): string {
   const lines = [
     `source rows: ${source.paintings.length} paintings, ${source.tags.length} tags, ${source.paintingTags.length} tag links`,
     `kept: ${report.kept} paintings`,
-    `left out as duplicates (${DUPLICATE_MARKER}): ${report.duplicates.length}`,
-    ...report.duplicates.map((d) => `  ${d.id}  ${d.title}`),
+    ...flaggedLines(report.flagged),
     `left out with no web image: ${report.noImage.length}`,
     ...report.noImage.map((d) => `  ${d.id}  ${d.title}`),
     `new addresses: ${report.newSlugs.length}`,
@@ -338,12 +398,341 @@ export function formatReport(report: ImportReport, source: SourceData): string {
   return lines.join('\n');
 }
 
+/**
+ * How the catalogue just built differs from the committed one, in what the
+ * committed mosaic and the painting pages depend on: painting ids, addresses,
+ * images and titles, and the tags and tag categories. Empty when they agree.
+ */
+export function compareWithCommittedCatalogue(
+  built: CatalogFixture,
+  committed: CatalogFixture,
+): string[] {
+  const differences: string[] = [];
+  const committedById = new Map(committed.paintings.map((p) => [p.sourceId, p]));
+  for (const p of built.paintings) {
+    const other = committedById.get(p.sourceId);
+    committedById.delete(p.sourceId);
+    if (!other) {
+      differences.push(`painting ${p.sourceId} "${p.title}" is not in ${CATALOGUE_FILE}`);
+      continue;
+    }
+    const fields = [
+      ['address', p.slug, other.slug],
+      ['image', p.webImagePath, other.webImagePath],
+      ['small image', p.thumbPath, other.thumbPath],
+      ['title', p.title, other.title],
+    ];
+    for (const [name, now, before] of fields) {
+      if (now !== before)
+        differences.push(`painting ${p.sourceId}: ${name} is "${now}", committed "${before}"`);
+    }
+  }
+  for (const p of committedById.values()) {
+    differences.push(`painting ${p.sourceId} "${p.title}" is only in ${CATALOGUE_FILE}`);
+  }
+
+  const setOf = (rows: unknown[][]): string => JSON.stringify(rows.map((r) => r.join('|')).sort());
+  const tagSet = (c: CatalogFixture): string =>
+    setOf(c.tags.map((t) => [t.id, t.category_id, t.name]));
+  const categorySet = (c: CatalogFixture): string =>
+    setOf(c.tagCategories.map((t) => [t.id, t.name]));
+  if (tagSet(built) !== tagSet(committed)) differences.push('the tags are not the same');
+  if (categorySet(built) !== categorySet(committed))
+    differences.push('the tag categories are not the same');
+  return differences;
+}
+
+export interface ProductionCounts {
+  paintings: number;
+  tags: number;
+  tagCategories: number;
+  paintingTags: number;
+  /** Addresses in the database now that the catalogue does not have. */
+  slugsLeaving: number;
+  /** Addresses in the catalogue that the database does not have yet. */
+  slugsArriving: number;
+}
+
+/** Read-only: what the database holds, and how its addresses compare to the catalogue. */
+export async function countProduction(
+  client: Client,
+  catalogue: CatalogFixture,
+): Promise<ProductionCounts> {
+  const counts = await countCatalogue(client);
+  const categories = await client.execute('SELECT COUNT(*) AS n FROM tag_categories');
+  const { rows } = await client.execute('SELECT slug FROM paintings');
+  const current = new Set(rows.map((r) => String(r.slug)));
+  const next = new Set(catalogue.paintings.map((p) => p.slug));
+  return {
+    ...counts,
+    tagCategories: Number(categories.rows[0].n),
+    slugsLeaving: [...current].filter((slug) => !next.has(slug)).length,
+    slugsArriving: [...next].filter((slug) => !current.has(slug)).length,
+  };
+}
+
+export interface LoadCheck {
+  ok: boolean;
+  message: string;
+}
+
+/** A painting known to be in the catalogue, read back by address after a load. */
+const KNOWN_PAINTING = { slug: 'shine-on-sanibel', title: 'Shine on Sanibel' };
+
+/** Read-only: three spot checks that the load landed. */
+export async function verifyLoaded(
+  client: Client,
+  catalogue: CatalogFixture,
+): Promise<LoadCheck[]> {
+  const { rows } = await client.execute({
+    sql: 'SELECT title FROM paintings WHERE slug = ?',
+    args: [KNOWN_PAINTING.slug],
+  });
+  const title = rows.length > 0 ? String(rows[0].title) : null;
+  const counts = await countCatalogue(client);
+  const wanted = { paintings: catalogue.paintings.length, links: catalogue.paintingTags.length };
+  return [
+    {
+      // The gallery's own capitals vary ("Shine On Sanibel"), so case is ignored.
+      ok: title?.toLowerCase() === KNOWN_PAINTING.title.toLowerCase(),
+      message: `the painting at "${KNOWN_PAINTING.slug}" should be "${KNOWN_PAINTING.title}": found ${title === null ? 'no painting' : `"${title}"`}`,
+    },
+    {
+      ok: counts.paintings === wanted.paintings,
+      message: `paintings should be ${wanted.paintings}: found ${counts.paintings}`,
+    },
+    {
+      ok: counts.paintingTags === wanted.links,
+      message: `tag links should be ${wanted.links}: found ${counts.paintingTags}`,
+    },
+  ];
+}
+
+const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+function printCounts(
+  title: string,
+  counts: Pick<ProductionCounts, 'paintings' | 'tags' | 'tagCategories' | 'paintingTags'>,
+): void {
+  console.log(
+    `${title} ${counts.paintings} paintings, ${counts.tags} tags, ${counts.tagCategories} tag categories, ${counts.paintingTags} tag links`,
+  );
+}
+
+export interface ProdOptions {
+  client: Client;
+  /** Printed as the target. Never pass the full address or the token. */
+  hostname: string;
+  /** The catalogue just built from the gallery's database. */
+  catalogue: CatalogFixture;
+  /** The catalogue file as committed in the repo. */
+  committed: CatalogFixture;
+  apply: boolean;
+  /** Back up the whole database and return the date on the backup. */
+  writeBackup: () => Promise<string>;
+}
+
+/** Load the catalogue into the live database. Returns the exit code. */
+export async function runProd(options: ProdOptions): Promise<number> {
+  const { client, catalogue } = options;
+  const fail = (...lines: string[]): number => {
+    lines.forEach((line) => console.log(line));
+    return 1;
+  };
+
+  const differences = compareWithCommittedCatalogue(catalogue, options.committed);
+  if (differences.length > 0) {
+    return fail(
+      `REFUSED: the gallery's catalogue does not match ${CATALOGUE_FILE}. Differences: ${differences.length}`,
+      ...differences.slice(0, 10).map((d) => `  ${d}`),
+      ...(differences.length > 10 ? [`  ... and ${differences.length - 10} more`] : []),
+      "The repo's catalogue file and mosaic were built from a different source.",
+      'Run "npm run import:catalogue -- --apply" and commit the result first. Nothing was written.',
+    );
+  }
+
+  console.log(`Target: PRODUCTION, database at ${options.hostname}`);
+  let before: ProductionCounts;
+  let missing: string[];
+  try {
+    before = await countProduction(client, catalogue);
+    const { rows } = await client.execute("SELECT name FROM pragma_table_info('paintings')");
+    const present = new Set(rows.map((r) => String(r.name)));
+    missing = PAINTING_COLUMNS.filter((column) => !present.has(column));
+  } catch (err) {
+    return fail(`Cannot read the live database: ${errorText(err)}`, 'Nothing was written.');
+  }
+  printCounts('Before:', before);
+  console.log(`  addresses there now that will go away: ${before.slugsLeaving}`);
+  console.log(`  new addresses that will be added: ${before.slugsArriving}`);
+  printCounts('The catalogue would load:', {
+    paintings: catalogue.paintings.length,
+    tags: catalogue.tags.length,
+    tagCategories: catalogue.tagCategories.length,
+    paintingTags: catalogue.paintingTags.length,
+  });
+  if (missing.length > 0) {
+    return fail(
+      `REFUSED: the paintings table in the live database has no column named ${missing.join(', ')}.`,
+      'A database change (scripts/apply-migration.ts) has to be applied first. Nothing was written.',
+    );
+  }
+
+  if (!options.apply) {
+    console.log(
+      'Dry run: nothing written. Add --apply to load the catalogue into the live database.',
+    );
+    return 0;
+  }
+
+  try {
+    const date = await options.writeBackup();
+    console.log(`Backup written to backups/, dated ${date}.`);
+  } catch (err) {
+    return fail(`The backup failed: ${errorText(err)}`, 'Nothing was written to the database.');
+  }
+
+  try {
+    await loadCatalogue(client, catalogue);
+  } catch (err) {
+    return fail(
+      `The load failed: ${errorText(err)}`,
+      'The load is all or nothing. Run this again without --apply to see what the live database holds now.',
+      'The backup is in backups/.',
+    );
+  }
+
+  let checks: LoadCheck[];
+  try {
+    printCounts('After:', await countProduction(client, catalogue));
+    checks = await verifyLoaded(client, catalogue);
+  } catch (err) {
+    return fail(
+      `The catalogue was loaded, but reading it back failed: ${errorText(err)}`,
+      'Run this again without --apply to see what the live database holds now.',
+      'The backup is in backups/.',
+    );
+  }
+  console.log('Checks:');
+  checks.forEach((c) => console.log(`  ${c.ok ? 'ok' : 'FAILED'}: ${c.message}`));
+  if (checks.some((c) => !c.ok)) {
+    return fail(
+      'The catalogue was loaded, but the checks marked FAILED did not pass. The backup is in backups/.',
+    );
+  }
+  console.log('Done. All three checks passed.');
+  console.log(
+    "The live site's painting pages are prebuilt. Redeploy (push to the branch or Redeploy in Vercel) so the new pages exist.",
+  );
+  return 0;
+}
+
+/** The `--prod` command line. Strict, so a mistyped flag never reaches production. */
+export function parseProdArgs(
+  argv: string[],
+): { apply: boolean; source: string } | { error: string } {
+  if (argv.some((arg) => arg === '--db' || arg.startsWith('--db='))) {
+    return {
+      error:
+        'REFUSED: --prod and --db cannot be used together. Use --prod for the live database, or --db for a local file.',
+    };
+  }
+  let apply = false;
+  let source = DEFAULT_SOURCE;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--prod') continue;
+    if (argv[i] === '--apply') apply = true;
+    else if (argv[i] === '--source') {
+      const value = argv[++i];
+      if (!value || value.startsWith('--'))
+        return { error: '--source needs a file path after it.' };
+      source = value;
+    } else {
+      return {
+        error: `Unknown argument: ${argv[i]}\nUsage: import-catalogue --prod [--apply] [--source <path>]`,
+      };
+    }
+  }
+  return { apply, source };
+}
+
+/** Read the source and build the catalogue, keeping the committed file's addresses. */
+async function buildFromSource(sourcePath: string): Promise<{
+  committed: CatalogFixture;
+  catalogue: CatalogFixture;
+  reportText: string;
+}> {
+  const committed = existsSync(CATALOGUE_FILE)
+    ? (JSON.parse(readFileSync(CATALOGUE_FILE, 'utf8')) as CatalogFixture)
+    : { paintings: [], tagCategories: [], tags: [], paintingTags: [] };
+  const previousSlugs = new Map(committed.paintings.map((p) => [p.sourceId, p.slug]));
+
+  const sourceClient = createClient({ url: `file:${sourcePath}` });
+  const source = await readSource(sourceClient);
+  sourceClient.close();
+
+  const { catalogue, report } = buildCatalogue(source, previousSlugs);
+  return { committed, catalogue, reportText: formatReport(report, source) };
+}
+
+async function prodMain(argv: string[]): Promise<number> {
+  const args = parseProdArgs(argv);
+  if ('error' in args) {
+    console.log(args.error);
+    return 1;
+  }
+  if (!existsSync(args.source)) {
+    console.log(`The gallery's catalogue database was not found: ${args.source}`);
+    return 1;
+  }
+  const { committed, catalogue, reportText } = await buildFromSource(args.source);
+  console.log(`import-catalogue: ${args.apply ? 'APPLY' : 'DRY RUN'}\nsource: ${args.source}\n`);
+  console.log(`${reportText}\n`);
+
+  let creds: { url: string; token: string };
+  try {
+    creds = readProdCreds();
+  } catch {
+    console.log('Cannot read .env.local, which holds the production database address.');
+    return 1;
+  }
+  let hostname: string;
+  let client: Client;
+  try {
+    hostname = new URL(creds.url).hostname;
+    client = createClient({ url: creds.url, authToken: creds.token });
+  } catch {
+    console.log('The production database address in .env.local is not valid.');
+    return 1;
+  }
+  try {
+    return await runProd({
+      client,
+      hostname,
+      catalogue,
+      committed,
+      apply: args.apply,
+      writeBackup: async () => {
+        const date = resolveBackupDate();
+        await backupTables(client, fileURLToPath(new URL('../backups', import.meta.url)), date);
+        return date;
+      },
+    });
+  } finally {
+    client.close();
+  }
+}
+
 function argValue(flag: string): string | undefined {
   const i = process.argv.indexOf(flag);
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
 async function main(): Promise<void> {
+  if (process.argv.includes('--prod')) {
+    process.exitCode = await prodMain(process.argv.slice(2));
+    return;
+  }
   const apply = process.argv.includes('--apply');
   const sourcePath = argValue('--source') ?? DEFAULT_SOURCE;
   const dbUrl = argValue('--db') ?? process.env.TURSO_DATABASE_URL;
@@ -355,25 +744,16 @@ async function main(): Promise<void> {
   if (dbUrl === undefined || !isLocalFileUrl(dbUrl)) {
     console.error(
       'import-catalogue: REFUSED. The database target must be a local file: URL (set TURSO_DATABASE_URL or pass --db). ' +
-        'Production is loaded by the operator in a separate step with a backup first.',
+        'The live database is loaded by the operator with --prod.',
     );
     process.exit(1);
   }
 
-  const previous = existsSync(CATALOGUE_FILE)
-    ? (JSON.parse(readFileSync(CATALOGUE_FILE, 'utf8')) as CatalogFixture)
-    : { paintings: [], tagCategories: [], tags: [], paintingTags: [] };
-  const previousSlugs = new Map(previous.paintings.map((p) => [p.sourceId, p.slug]));
-
-  const sourceClient = createClient({ url: `file:${sourcePath}` });
-  const source = await readSource(sourceClient);
-  sourceClient.close();
-
-  const { catalogue, report } = buildCatalogue(source, previousSlugs);
+  const { catalogue, reportText } = await buildFromSource(sourcePath);
   console.log(
     `import-catalogue: ${apply ? 'APPLY' : 'DRY RUN'}\nsource: ${sourcePath}\ndatabase: ${dbUrl}\n`,
   );
-  console.log(formatReport(report, source));
+  console.log(reportText);
 
   if (!apply) {
     console.log(
