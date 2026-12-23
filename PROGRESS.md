@@ -4,6 +4,8 @@ _Milquetoast's ledger — the single source of truth for "where are we", committ
 
 ## Current state
 
+**2026-12-23, night — live database loaded (BRP-47, BRP-48 done).** Operator ran the image upload (9 new files, 1,054 already hosted) and the catalogue load (528 -> 496 paintings, 83 -> 179 tags, checks passed, backup in backups/). development pushed at 57c8b6d; preview rebuilt with 496 painting pages. Phase 0 and the operator-owned data steps are complete. Next: BRP-15 address renames, then Phase 3 rebuilds. Left for the director in the gallery database: 5 flagged paintings, 3 without a width, 2 duplicate titles.
+
 **2026-12-23, evening — live-database load prepared (D32, D33).** Migration 0004 applied to production by the operator through scripts/apply-migration.ts; preview builds again and CI is green on development. The catalogue import has a --prod mode (dry run proven against the live database: 528 -> 496 paintings, 83 -> 179 tags); every starred title note now excludes; the collage image is content-hashed. Waiting on the operator to run the image upload and the live load, then a redeploy. Known: _Shine On Sanibel_ keeps the director's capital O.
 
 **2026-12-23, late — BRP-49 complete (D31).** sharp 0.35.6, resend 6.51.2, @vercel/blob 3.0.1; repo declares Node 22+. Audit: only the postcss copy inside Next 15 remains (Next 16 after launch). Next: push development (CI will run), then BRP-15 and the Phase 3 rebuilds.
@@ -42,6 +44,7 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 
 ## History
 
+- 2026-12-23 — Live database loaded by the operator (496 paintings); images uploaded; preview rebuilt. BRP-47, BRP-48 closed.
 - 2026-12-23 — apply-migration tool; 0004 on production; import --prod mode; starred-note exclusion (496 paintings); hashed collage image; D32, D33.
 - 2026-12-23 — BRP-49 remaining upgrades (sharp, resend 6, @vercel/blob 3), Node 22 declared, D31.
 - 2026-12-23 — BRP-12 collection fixes (65a02e7) and BRP-10 plumbing pages (82262d5), D30. Phase 0 complete.
