@@ -1,7 +1,72 @@
 @import 'tailwindcss';
 
+/* ── Fonts (self-hosted; source and licence in public/fonts/README.md) ── */
+@font-face {
+  font-family: 'Boska';
+  src: url('/fonts/boska-300.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Boska';
+  src: url('/fonts/boska-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Boska';
+  src: url('/fonts/boska-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Switzer';
+  src: url('/fonts/switzer-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Switzer';
+  src: url('/fonts/switzer-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Switzer';
+  src: url('/fonts/switzer-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 /**
- * Brand design tokens for by Rachel Pierce
+ * The site's design tokens, first drawn for the home-page mosaic. Build new
+ * and rebuilt pages from these. `static` makes Tailwind emit every one even
+ * when only a separately compiled stylesheet (mosaic.css) uses it.
+ */
+@theme static {
+  --color-gulf: #0a2b38;
+  --color-deep: #071f29;
+  --color-paper: #fdf6f0;
+  --color-ink: #0c3340;
+  --color-mute: #587179; /* 4.84:1 on paper; #5d7680 was 4.49:1, under the 4.5 minimum */
+  --color-rule: rgba(12, 51, 64, 0.16);
+  --color-coral-bright: #ff6f5e; /* not the legacy --color-coral below */
+
+  --font-display: 'Boska', 'Times New Roman', serif;
+  --font-text: 'Switzer', system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+/**
+ * Legacy tokens, still read by the pages under (site) until each is rebuilt.
+ * The three font names point at the new typefaces.
  * All custom properties are registered via the Tailwind v4 @theme block,
  * making them available as utility classes (e.g. bg-teal, text-coral, font-heading).
  */
@@ -21,9 +86,9 @@
   --color-border: #e8edf0;
 
   /* ── Typography ───────────────────────────────────────────────── */
-  --font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-nav: 'Jura', 'Trebuchet MS', sans-serif;
-  --font-body: 'Avenir', 'Helvetica Neue', Arial, sans-serif;
+  --font-heading: var(--font-display);
+  --font-nav: var(--font-text);
+  --font-body: var(--font-text);
 
   /* ── Fluid Type Scale (clamp: min / ideal / max) ─────────────── */
   --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.8125rem);
@@ -84,25 +149,42 @@ html {
 }
 
 body {
-  font-family: var(--font-body);
-  font-size: var(--text-base);
-  color: var(--color-slate);
-  background-color: var(--color-white);
-  line-height: 1.65;
+  font: 400 0.9375rem/1.45 var(--font-text);
+  color: var(--color-ink);
+  background-color: var(--color-paper);
   min-height: 100dvh;
+  /* Boska is loaded at 300 and 400 only; never let the browser fake a bolder weight anywhere. */
+  font-synthesis-weight: none;
+}
+
+@media (min-width: 900px) {
+  body {
+    font-size: 1rem;
+  }
 }
 
 /* ── Heading Defaults ────────────────────────────────────────────── */
+/* Boska is only loaded at 300 and 400. Older pages ask for 600 and 700;
+   without font-synthesis-weight the browser would smear a fake bold. */
 h1,
 h2,
 h3,
 h4,
 h5,
 h6 {
-  font-family: var(--font-heading);
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--color-slate-dark);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-synthesis-weight: none;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+h1,
+h2 {
+  font-weight: 300;
+  line-height: 1.02;
+  letter-spacing: -0.022em;
 }
 
 /* ── Link Defaults ───────────────────────────────────────────────── */
@@ -110,6 +192,71 @@ a {
   color: inherit;
   text-decoration: none;
   transition: color var(--transition-base);
+}
+
+/* A link inside a sentence needs more than its colour to be found. */
+p a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* ── Form Defaults ───────────────────────────────────────────────── */
+/* The mosaic's contact form: fields are a single rule on the page, and the
+   button that sends the form is solid ink. Other buttons stay unstyled. */
+@layer base {
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='color'],
+    [type='file'],
+    [type='image'],
+    [type='submit'],
+    [type='button'],
+    [type='reset']
+  ),
+  textarea,
+  select {
+    border: 0;
+    border-bottom: 1px solid var(--color-rule);
+    border-radius: 0;
+    background-color: transparent;
+    padding: 6px 0 8px;
+    font: 400 1rem/1.4 var(--font-text); /* 16px: iOS zooms the page on anything smaller */
+    color: var(--color-ink);
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    border-bottom-color: var(--color-ink);
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  button,
+  input[type='submit'],
+  input[type='button'],
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button[type='submit'],
+  input[type='submit'] {
+    border-radius: 8px;
+    background-color: var(--color-ink);
+    padding: 12px 22px;
+    font-weight: 500;
+    color: var(--color-paper);
+  }
+
+  button:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
 }
 
 /* ── Image Defaults ──────────────────────────────────────────────── */
@@ -121,10 +268,12 @@ video {
 }
 
 /* ── Focus Styles (WCAG AA) ──────────────────────────────────────── */
+/* Bright coral is only 2.5:1 on paper, under the 3:1 minimum, so the ring is
+   ink with a paper band inside it: one of the two shows on any background. */
 :focus-visible {
-  outline: 2px solid var(--color-teal);
+  outline: 2px solid var(--color-ink);
   outline-offset: 3px;
-  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 3px var(--color-paper);
 }
 
 /* ── Selection ───────────────────────────────────────────────────── */
@@ -186,6 +335,10 @@ a,
 /* Transform-based lifts are motion; color/shadow transitions are not
    vestibular triggers, so only transform is disabled here. */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   button,
   a,
   [role='button'] {

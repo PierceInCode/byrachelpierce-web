@@ -323,3 +323,21 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 6. **Nothing is guessed.** The import reports but does not change: three works with a height and depth but no width (32 "Blowing In", 170 "Lighthouse Memories", 299 "Scuba Back"; the depth column probably holds the width) and two titles used by two different works ("Mangrove Cuckoo" 196 and 435; "SCCF Sea Water Abstract 2" 276 and 281). These are for the gallery to settle in the admin page.
 
 **Not yet done:** availability now holds the catalogue's wording ("Available - original for sale", "Sold - prints available", "Sold - no prints"); `src/lib/availability.ts` only recognises "available" and "sold" and shows anything else as literal text. The painting page rebuild (BRP-30) reads the new wording and the Products Available tags.
+
+---
+
+## D26 — One shared look: the mosaic's tokens become the site's, Boska and Switzer are self-hosted, Playfair and Jura are gone (2026-12-23)
+
+**Context.** Jira BRP-8 (PLAN.md Phase 0). The home page's palette, type and spacing lived only inside `.mosaic`; its two fonts came from Fontshare's CDN; the other pages loaded Playfair Display and Jura through `next/font/google`. Implemented by a sub-agent under the operator's direction that Fable manages and sub-agents code.
+
+**Correction to D24 and the 2026-10-06 audit.** The audit said the old pages' fonts "never load" because nothing referenced the `--font-playfair`/`--font-jura` variables. That was wrong: `next/font` registers the real family names, so the `'Playfair Display'` and `'Jura'` names in `globals.css` did resolve and the old pages did render in those fonts. The sub-agent proved it with `document.fonts` and screenshots before changing anything.
+
+**Decisions.**
+
+1. **Fonts are files in the repo.** Six woff2 files in `public/fonts/` (Boska 300, 400, 400 italic; Switzer 400, 500, 600) from Fontshare (Indian Type Foundry, Fontshare Free Font Licence, which permits self-hosting), declared with plain `@font-face` in `globals.css`, `font-display: swap`. `next/font/local` was not used: plain rules are simpler and the mosaic stylesheet needs the family names directly. The root layout preloads Boska 300 and Switzer 400, the two files the home page's first view uses. Fonts are not image binaries, so rule 5 does not apply; they total 168 KB.
+2. **Global tokens** in a `@theme static` block: `--color-gulf`, `--color-deep`, `--color-paper`, `--color-ink`, `--color-mute`, `--color-rule`, `--color-coral-bright` (the mosaic's #ff6f5e, distinct from the legacy `--color-coral` #fd8473), `--font-display` (Boska), `--font-text` (Switzer), `--ease-out-expo`. `mosaic.css` now reads these through its short names; the home page is pixel-identical before and after (0 differing pixels at phone and desktop sizes, on the home view and the Murals and Contact tabs).
+3. **Legacy tokens stay** until each old page is rebuilt (Phase 3), but `--font-heading`, `--font-nav` and `--font-body` now point at Boska and Switzer, so Playfair and Jura are gone from the build. **Consequence:** every old page visibly changes now: bold Playfair headings become light Boska, Jura labels become Switzer. Accepted as an interim state because each of those pages is rebuilt in Phase 3; the operator has the before/after screenshots.
+4. **Shared defaults** in `globals.css`: body in Switzer 15px/1.45 (16px from 900px wide) on paper in ink; h1 and h2 Boska 300, h3 to h6 Boska 400, with fake bold switched off (`font-synthesis-weight: none`) since only 300 and 400 are loaded; links inside paragraphs underlined; a focus ring in ink with a paper band inside (bright coral on paper is about 2.5:1, under the 3:1 minimum; the mosaic keeps its own coral ring on its dark water); text fields as a single bottom rule, 16px so iOS does not zoom; only submit buttons get the solid ink look (styling every button would pad the 44px icon buttons); the 44px touch-target rule and the mosaic's exception stay as they were; reduced motion also turns off smooth scrolling.
+5. **No cache header for `/fonts/*` yet;** it joins the security headers in BRP-10.
+
+**Open:** README.md's design line is updated; Architecture §12 describes the old look and is not edited (rule 8).

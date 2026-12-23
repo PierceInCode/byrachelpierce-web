@@ -74,7 +74,7 @@ public/art/         Art images — gitignored; source of truth for sync-art-blob
 
 ## Brand at a glance
 
-Teal `#36b5cd` ground · coral `#fd8473` CTAs · hot-pink hover accents · Playfair Display headings · Jura labels. The complete design language — tokens, type, component recipes, motion, copy voice — is Architecture §12 and is normative.
+Deep teal water (`--color-gulf`), cream paper panels (`--color-paper`), ink text, Boska display type and Switzer text, self-hosted from `public/fonts/` (DECISIONS D24, D26). The older pages still carry the legacy teal and coral tokens until each is rebuilt in the new design (PLAN.md Phase 3); Architecture §12 described that older look.
 
 ## External
 

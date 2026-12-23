@@ -8,11 +8,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  * artUrl() rather than a favicon.ico committed to the repo.
  */
 
-vi.mock('next/font/google', () => ({
-  Playfair_Display: () => ({ variable: '--font-playfair', className: 'pf' }),
-  Jura: () => ({ variable: '--font-jura', className: 'jura' }),
-}));
-
 async function loadIcons() {
   vi.resetModules();
   const { metadata } = await import('@/app/layout');

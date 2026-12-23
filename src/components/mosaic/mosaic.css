@@ -1,11 +1,12 @@
 /*
  * The home-page mosaic. Everything is scoped under .mosaic so none of it
  * leaks into the older pages, and the site-wide element defaults in
- * globals.css (heading fonts, link transitions, the teal focus ring) are
+ * globals.css (heading fonts, link transitions, the ink focus ring) are
  * reset inside it.
  *
  * This design supersedes Architecture §12 for the home page (DECISIONS.md).
- * The colours below are its own palette, not the legacy teal/coral tokens.
+ * The palette and typefaces started here and are now the site's own, defined
+ * in globals.css; the short names below are aliases for them.
  */
 
 html.mosaic-page,
@@ -17,16 +18,16 @@ html.mosaic-page body {
 }
 
 .mosaic {
-  --gulf: #0a2b38;
-  --deep: #071f29;
-  --paper: #fdf6f0;
-  --ink: #0c3340;
-  --mute: #587179; /* 4.84:1 on the panel; #5d7680 was 4.49:1, under the 4.5 minimum */
-  --rule: rgba(12, 51, 64, 0.16);
-  --coral: #ff6f5e;
-  --display: 'Boska', 'Times New Roman', serif;
-  --text: 'Switzer', system-ui, sans-serif;
-  --ease: cubic-bezier(0.19, 1, 0.22, 1);
+  --gulf: var(--color-gulf);
+  --deep: var(--color-deep);
+  --paper: var(--color-paper);
+  --ink: var(--color-ink);
+  --mute: var(--color-mute);
+  --rule: var(--color-rule);
+  --coral: var(--color-coral-bright);
+  --display: var(--font-display);
+  --text: var(--font-text);
+  --ease: var(--ease-out-expo);
 
   position: fixed;
   inset: 0;
@@ -79,6 +80,7 @@ html.mosaic-page body {
 .mosaic :focus-visible {
   outline: 2px solid var(--coral);
   outline-offset: 3px;
+  box-shadow: none;
   border-radius: 0;
 }
 .mosaic .sm {

@@ -4,16 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
  * ITEM 4 (M1 / R5): the root layout renders Vercel's <Analytics /> component
- * so production page-view telemetry is collected. We mock next/font/google
- * (not callable under vitest's esbuild transform) and stub @vercel/analytics
+ * so production page-view telemetry is collected. We stub @vercel/analytics
  * with a sentinel-emitting component, then assert the layout's rendered tree
  * contains it.
  */
-
-vi.mock('next/font/google', () => ({
-  Playfair_Display: () => ({ variable: '--font-playfair', className: 'pf' }),
-  Jura: () => ({ variable: '--font-jura', className: 'jura' }),
-}));
 
 vi.mock('@vercel/analytics/next', () => ({
   Analytics: () => <div data-testid="vercel-analytics-sentinel" />,

@@ -34,10 +34,6 @@ export const viewport: Viewport = {
   themeColor: '#0a2b38',
 };
 
-/** The mosaic's two typefaces, served by Fontshare (Indian Type Foundry). */
-const FONTS_HREF =
-  'https://api.fontshare.com/v2/css?f[]=boska@300,400,401&f[]=switzer@400,500,600&display=swap';
-
 export default function HomePage() {
   const murals: MosaicPin[] = MURAL_LOCATIONS.map((mural) => ({
     name: mural.name,
@@ -50,24 +46,20 @@ export default function HomePage() {
   }));
 
   return (
-    <>
-      <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="anonymous" />
-      <link rel="stylesheet" href={FONTS_HREF} precedence="default" />
-      <IslandMosaic
-        layout={MOSAIC_LAYOUT}
-        islandPath={ISLAND_PATH}
-        captivaPath={CAPTIVA_PATH}
-        atlasUrl={artUrl('mosaic/atlas.jpg')}
-        thumbBase={artUrl('thumbs')}
-        webBase={artUrl('web')}
-        logoUrl={artUrl('site/brp-logo.png')}
-        photoUrl={artUrl('site/rachel-photo.jpg')}
-        galleryPhotoUrl={artUrl('site/rachel-gallery.jpg')}
-        murals={murals}
-        causes={causes}
-        gallery={projectLatLng(PLACES.gallery.lat, PLACES.gallery.lng)}
-        year={new Date().getFullYear()}
-      />
-    </>
+    <IslandMosaic
+      layout={MOSAIC_LAYOUT}
+      islandPath={ISLAND_PATH}
+      captivaPath={CAPTIVA_PATH}
+      atlasUrl={artUrl('mosaic/atlas.jpg')}
+      thumbBase={artUrl('thumbs')}
+      webBase={artUrl('web')}
+      logoUrl={artUrl('site/brp-logo.png')}
+      photoUrl={artUrl('site/rachel-photo.jpg')}
+      galleryPhotoUrl={artUrl('site/rachel-gallery.jpg')}
+      murals={murals}
+      causes={causes}
+      gallery={projectLatLng(PLACES.gallery.lat, PLACES.gallery.lng)}
+      year={new Date().getFullYear()}
+    />
   );
 }
