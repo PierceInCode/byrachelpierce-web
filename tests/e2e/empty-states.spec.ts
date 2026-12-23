@@ -30,4 +30,39 @@ test.describe('empty states (Architecture §12.6)', () => {
     await expect(page.getByRole('link', { name: 'Back to page 1' })).toBeVisible();
     expect(await page.locator('[data-testid="artwork-card"]').count()).toBe(0);
   });
+
+  test('tag ids that are not positive integers are ignored', async ({ page }) => {
+    const cardsAt = async (path: string) => {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(200);
+      return page.locator('[data-testid="artwork-card"]').allTextContents();
+    };
+
+    const unfiltered = await cardsAt('/collection/sea-life');
+    expect(unfiltered.length).toBeGreaterThan(0);
+    expect(await cardsAt('/collection/sea-life?tags=abc')).toEqual(unfiltered);
+
+    const tagOne = await cardsAt('/collection/sea-life?tags=1');
+    expect(await cardsAt('/collection/sea-life?tags=1,abc,NaN')).toEqual(tagOne);
+  });
+
+  test('a repeated parameter does not break the page', async ({ page }) => {
+    const cardsAt = async (path: string) => {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(200);
+      return page.locator('[data-testid="artwork-card"]').allTextContents();
+    };
+
+    // Repeated tags all count; for the rest, the first value does.
+    for (const [repeated, single] of [
+      ['tags=1&tags=2', 'tags=1,2'],
+      ['q=turtle&q=zzznotarealquery', 'q=turtle'],
+      ['medium=acrylic&medium=zzznotarealmedium', 'medium=acrylic'],
+      ['page=1&page=999', 'page=1'],
+    ]) {
+      expect(await cardsAt(`/collection/sea-life?${repeated}`), repeated).toEqual(
+        await cardsAt(`/collection/sea-life?${single}`),
+      );
+    }
+  });
 });

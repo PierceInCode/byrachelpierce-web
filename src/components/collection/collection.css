@@ -1,0 +1,45 @@
+/*
+ * The collection pages, in the site chrome's voice (chrome.css). Colours come
+ * from the tokens in globals.css, which also sets the focus ring.
+ */
+
+/* ── Pagination ── */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 40px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.pagination-link,
+.pagination-gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--color-mute);
+}
+.pagination-link {
+  padding: 0 10px;
+  border-radius: 8px;
+}
+.pagination-link[href]:hover {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.pagination-link[aria-current] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.pagination-link[aria-current]:hover {
+  color: var(--color-paper);
+}
+.pagination-link[aria-disabled] {
+  opacity: 0.45;
+}

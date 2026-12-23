@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { COLLECTION_CATEGORIES, SHOP_URL, PAGE_SIZE } from '@/lib/constants';
-import { getPaintingsByCategory, searchPaintings, getFilterOptions } from '@/lib/art-service';
+import { searchPaintings, getFilterOptions } from '@/lib/art-service';
 import { ArtworkGrid } from '@/components/collection/ArtworkGrid';
 import { SearchBar } from '@/components/collection/SearchBar';
 import { FilterPanel } from '@/components/collection/FilterPanel';
@@ -17,6 +17,16 @@ import { ActiveFilters } from '@/components/collection/ActiveFilters';
 
 export const dynamic = 'force-dynamic';
 
+// An unknown category normally never gets here: unknownCategoryRewrite in
+// next.config.ts sends it to the 404 page. The notFound() calls are a backstop.
+
+/** ?q=a&q=b arrives as an array, ?q=a as a string. */
+type Param = string | string[] | undefined;
+
+function paramValues(param: Param): string[] {
+  return [param ?? []].flat();
+}
+
 // ── Dynamic metadata ──────────────────────────────────────────────
 
 export async function generateMetadata({
@@ -26,7 +36,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { category } = await params;
   const cat = COLLECTION_CATEGORIES.find((c) => c.slug === category);
-  if (!cat) return { title: 'Category Not Found' };
+  // Returning a title here would compete with the 404 page's own metadata.
+  if (!cat) notFound();
 
   return {
     title: cat.label,
@@ -41,7 +52,7 @@ export default async function CollectionCategoryPage({
   searchParams,
 }: {
   params: Promise<{ category: string }>;
-  searchParams: Promise<{ q?: string; medium?: string; tags?: string; page?: string }>;
+  searchParams: Promise<{ q?: Param; medium?: Param; tags?: Param; page?: Param }>;
 }) {
   const { category } = await params;
   const sp = await searchParams;
@@ -49,37 +60,37 @@ export default async function CollectionCategoryPage({
 
   if (!cat) notFound();
 
-  const page = Math.max(1, parseInt(sp.page ?? '1', 10) || 1);
-  const query = sp.q ?? '';
-  const medium = sp.medium ?? '';
-  const tagIds = sp.tags?.split(',').filter(Boolean).map(Number) ?? [];
+  const page = Math.max(1, parseInt(paramValues(sp.page)[0] ?? '1', 10) || 1);
+  // The first value counts, as it does in the search box and filter panel.
+  const query = paramValues(sp.q)[0] ?? '';
+  const medium = paramValues(sp.medium)[0] ?? '';
+  // Anything else in a hand-typed ?tags= would reach the database as NaN.
+  const tagIds = paramValues(sp.tags)
+    .flatMap((value) => value.split(','))
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0);
 
   const hasSearchFilters = query || medium || tagIds.length > 0;
 
-  // Fetch data
-  let paintings;
-  let total;
-
-  if (hasSearchFilters) {
-    const result = await searchPaintings(
-      query,
-      { medium: medium || undefined, tagIds: tagIds.length > 0 ? tagIds : undefined },
-      { page, limit: PAGE_SIZE },
-    );
-    paintings = result.paintings;
-    total = result.total;
-  } else {
-    const result = await getPaintingsByCategory(cat.slug, {
-      page,
-      limit: PAGE_SIZE,
-    });
-    paintings = result.paintings;
-    total = result.total;
-  }
+  // The category always applies; the search and filters narrow within it.
+  const { paintings, total } = await searchPaintings(
+    query,
+    { category: cat.slug, medium: medium || undefined, tagIds },
+    { page, limit: PAGE_SIZE },
+  );
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const pageOutOfRange = total > 0 && page > totalPages;
-  const filterOptions = await getFilterOptions();
+  const filterOptions = await getFilterOptions(cat.slug);
+
+  // An old or hand-typed link can carry a tag this category doesn't have; its
+  // "active filter" pill still needs the tag's name rather than a bare id.
+  const offeredTagIds = new Set(
+    Object.values(filterOptions.tagsByCategory).flatMap((tags) => tags.map((t) => t.id)),
+  );
+  const pillOptions = tagIds.every((id) => offeredTagIds.has(id))
+    ? filterOptions
+    : await getFilterOptions();
 
   return (
     <>
@@ -209,8 +220,8 @@ export default async function CollectionCategoryPage({
 
           <Suspense>
             <ActiveFilters
-              mediums={filterOptions.mediums}
-              tagsByCategory={filterOptions.tagsByCategory}
+              mediums={pillOptions.mediums}
+              tagsByCategory={pillOptions.tagsByCategory}
             />
           </Suspense>
 

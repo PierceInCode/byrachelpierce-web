@@ -66,6 +66,15 @@ test.describe('collection browse/filter/paginate/search', () => {
     await expect(page.locator('[data-testid="artwork-title"]')).toHaveText('All These Cats');
   });
 
+  test('category page: a filter in the URL narrows within the category, not the whole site', async ({
+    page,
+  }) => {
+    // BRP-12. The fixture has 7 acrylic paintings; 4 of them are sea life.
+    await page.goto('/collection/sea-life?medium=Acrylic+on+canvas');
+    await expect(page.locator('[data-testid="artwork-card"]')).toHaveCount(4);
+    await expect(page.getByText(/^4 original paintings/)).toBeVisible();
+  });
+
   test('category page: an out-of-range page on a real (but small) category shows the honest empty state, not a blank grid', async ({
     page,
   }) => {

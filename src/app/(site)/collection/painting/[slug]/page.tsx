@@ -16,6 +16,10 @@ export async function generateStaticParams() {
   return rows.map((r) => ({ slug: r.slug }));
 }
 
+// An address outside that list gets the 404 page as whole HTML. Calling
+// notFound() while rendering sends an empty page that only JavaScript fills in.
+export const dynamicParams = false;
+
 // ── Dynamic metadata ──────────────────────────────────────────────
 
 export async function generateMetadata({
@@ -25,7 +29,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const painting = await getPaintingBySlug(slug);
-  if (!painting) return { title: 'Painting Not Found' };
+  // Returning a title here would compete with the 404 page's own metadata.
+  if (!painting) notFound();
 
   return {
     title: painting.title,

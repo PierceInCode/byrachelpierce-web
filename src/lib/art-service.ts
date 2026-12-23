@@ -7,37 +7,43 @@
 
 import { db } from '@/db';
 import { paintings, tags, tagCategories, paintingTags } from '@/db/schema';
-import { eq, like, inArray, or, sql, and, desc, asc } from 'drizzle-orm';
+import { eq, like, inArray, or, sql, and, desc, asc, type SQL } from 'drizzle-orm';
 import { CATEGORY_TAG_MAP, COLLECTION_CATEGORIES, PAGE_SIZE, type CategoryRule } from './constants';
 import type { Painting, PaintingWithTags, CategoryCardData } from '@/types';
 
 // ── Helpers ──────────────────────────────────────────────────────────
 
-function buildCategoryConditions(slug: string) {
-  const mapping = CATEGORY_TAG_MAP[slug];
-  if (!mapping) return null;
-  return mapping;
+interface RuleTag {
+  id: number;
+  name: string;
+  categoryName: string;
 }
 
-async function getTagIdsByNames(tagNames: string[]): Promise<number[]> {
-  if (tagNames.length === 0) return [];
-  const rows = await db.select({ id: tags.id }).from(tags).where(inArray(tags.name, tagNames));
-  return rows.map((r) => r.id);
+/** Every tag that at least one of the rules names, directly or by tag category (one query). */
+async function getTagsNamedByRules(rules: CategoryRule[]): Promise<RuleTag[]> {
+  const tagNames = rules.flatMap((rule) => rule.tags ?? []);
+  const categoryNames = rules.flatMap((rule) => rule.tagCategories ?? []);
+  return db
+    .select({ id: tags.id, name: tags.name, categoryName: tagCategories.name })
+    .from(tags)
+    .innerJoin(tagCategories, eq(tags.categoryId, tagCategories.id))
+    .where(or(inArray(tags.name, tagNames), inArray(tagCategories.name, categoryNames)));
+}
+
+/** Whether a rule gathers this tag: named, or in a named tag category, and not excluded. */
+function ruleGathersTag(rule: CategoryRule, tag: RuleTag): boolean {
+  if (rule.excludeTags?.includes(tag.name)) return false;
+  return Boolean(rule.tags?.includes(tag.name) || rule.tagCategories?.includes(tag.categoryName));
+}
+
+function ruleUsesTags(rule: CategoryRule): boolean {
+  return Boolean(rule.tags?.length || rule.tagCategories?.length);
 }
 
 /** Every tag id a category rule gathers: named tags plus whole tag categories, minus exclusions. */
 export async function getTagIdsForRule(rule: CategoryRule): Promise<number[]> {
-  const ids = new Set(await getTagIdsByNames(rule.tags ?? []));
-  if (rule.tagCategories && rule.tagCategories.length > 0) {
-    const rows = await db
-      .select({ id: tags.id })
-      .from(tags)
-      .innerJoin(tagCategories, eq(tags.categoryId, tagCategories.id))
-      .where(inArray(tagCategories.name, rule.tagCategories));
-    for (const r of rows) ids.add(r.id);
-  }
-  for (const id of await getTagIdsByNames(rule.excludeTags ?? [])) ids.delete(id);
-  return [...ids];
+  const named = await getTagsNamedByRules([rule]);
+  return named.filter((tag) => ruleGathersTag(rule, tag)).map((tag) => tag.id);
 }
 
 async function getPaintingIdsByTagIds(tagIds: number[]): Promise<number[]> {
@@ -49,62 +55,32 @@ async function getPaintingIdsByTagIds(tagIds: number[]): Promise<number[]> {
   return [...new Set(rows.map((r) => r.paintingId))];
 }
 
+/**
+ * The WHERE conditions that put a painting in a collection category, or null
+ * when nothing can match: the slug is unknown, or no painting has its tags.
+ */
+async function getCategoryConditions(slug: string): Promise<SQL[] | null> {
+  const rule = CATEGORY_TAG_MAP[slug];
+  if (!rule) return null;
+
+  const conditions: SQL[] = [];
+  if (ruleUsesTags(rule)) {
+    const paintingIds = await getPaintingIdsByTagIds(await getTagIdsForRule(rule));
+    if (paintingIds.length === 0) return null;
+    conditions.push(inArray(paintings.id, paintingIds));
+  }
+  if (rule.medium) conditions.push(eq(paintings.medium, rule.medium));
+  if (rule.formatType) conditions.push(eq(paintings.formatType, rule.formatType));
+  return conditions;
+}
+
 // ── Public API ───────────────────────────────────────────────────────
 
 export async function getPaintingsByCategory(
   slug: string,
   options: { page?: number; limit?: number } = {},
 ): Promise<{ paintings: Painting[]; total: number }> {
-  const page = options.page ?? 1;
-  const limit = options.limit ?? PAGE_SIZE;
-  const offset = (page - 1) * limit;
-
-  const mapping = buildCategoryConditions(slug);
-  if (!mapping) return { paintings: [], total: 0 };
-
-  let paintingIds: number[] | null = null;
-
-  // Tag-based filtering
-  if ((mapping.tags && mapping.tags.length > 0) || mapping.tagCategories?.length) {
-    const tagIds = await getTagIdsForRule(mapping);
-    paintingIds = await getPaintingIdsByTagIds(tagIds);
-    if (paintingIds.length === 0) return { paintings: [], total: 0 };
-  }
-
-  // Build WHERE conditions
-  const conditions = [];
-  if (paintingIds) {
-    conditions.push(inArray(paintings.id, paintingIds));
-  }
-  if (mapping.medium) {
-    conditions.push(eq(paintings.medium, mapping.medium));
-  }
-  if (mapping.formatType) {
-    conditions.push(eq(paintings.formatType, mapping.formatType));
-  }
-
-  const where =
-    conditions.length === 1
-      ? conditions[0]
-      : conditions.length > 1
-        ? and(...conditions)
-        : undefined;
-
-  const [rows, countResult] = await Promise.all([
-    db
-      .select()
-      .from(paintings)
-      .where(where)
-      .orderBy(asc(paintings.title))
-      .limit(limit)
-      .offset(offset),
-    db
-      .select({ count: sql<number>`COUNT(*)` })
-      .from(paintings)
-      .where(where),
-  ]);
-
-  return { paintings: rows, total: Number(countResult[0].count) };
+  return searchPaintings('', { category: slug }, options);
 }
 
 export async function getPaintingBySlug(slug: string): Promise<PaintingWithTags | null> {
@@ -134,16 +110,26 @@ export async function getPaintingBySlug(slug: string): Promise<PaintingWithTags 
   };
 }
 
+/**
+ * Paintings that match the text query and every filter given. `category` is a
+ * collection category slug: the search then stays inside that category.
+ */
 export async function searchPaintings(
   query: string,
-  filters: { medium?: string; tagIds?: number[] } = {},
+  filters: { medium?: string; tagIds?: number[]; category?: string } = {},
   options: { page?: number; limit?: number } = {},
 ): Promise<{ paintings: Painting[]; total: number }> {
   const page = options.page ?? 1;
   const limit = options.limit ?? PAGE_SIZE;
   const offset = (page - 1) * limit;
 
-  const conditions = [];
+  const conditions: (SQL | undefined)[] = [];
+
+  if (filters.category !== undefined) {
+    const categoryConditions = await getCategoryConditions(filters.category);
+    if (!categoryConditions) return { paintings: [], total: 0 };
+    conditions.push(...categoryConditions);
+  }
 
   if (query) {
     conditions.push(or(like(paintings.title, `%${query}%`), like(paintings.notes, `%${query}%`)));
@@ -159,12 +145,7 @@ export async function searchPaintings(
     conditions.push(inArray(paintings.id, paintingIds));
   }
 
-  const where =
-    conditions.length === 1
-      ? conditions[0]
-      : conditions.length > 1
-        ? and(...conditions)
-        : undefined;
+  const where = and(...conditions);
 
   const [rows, countResult] = await Promise.all([
     db
@@ -212,24 +193,49 @@ export async function getAllPaintingSlugs(): Promise<string[]> {
   return rows.map((r) => r.slug);
 }
 
+/**
+ * The nine category cards for the collection landing page. Three queries in
+ * all, whatever the number of categories: the membership rules are applied
+ * here in memory, and agree with getPaintingsByCategory (tested).
+ */
 export async function getCategoryCards(): Promise<CategoryCardData[]> {
-  const results: CategoryCardData[] = [];
+  const [ruleTags, allPaintings] = await Promise.all([
+    getTagsNamedByRules(Object.values(CATEGORY_TAG_MAP)),
+    db
+      .select({
+        id: paintings.id,
+        medium: paintings.medium,
+        formatType: paintings.formatType,
+        thumbPath: paintings.thumbPath,
+      })
+      .from(paintings)
+      .orderBy(asc(paintings.title)),
+  ]);
 
-  for (const cat of COLLECTION_CATEGORIES) {
-    const { total, paintings: catPaintings } = await getPaintingsByCategory(cat.slug, {
-      page: 1,
-      limit: 1,
-    });
+  const links = await db
+    .select({ paintingId: paintingTags.paintingId, tagId: paintingTags.tagId })
+    .from(paintingTags)
+    .where(
+      inArray(
+        paintingTags.tagId,
+        ruleTags.map((tag) => tag.id),
+      ),
+    );
 
-    results.push({
-      label: cat.label,
-      slug: cat.slug,
-      count: total,
-      thumbPath: catPaintings[0]?.thumbPath ?? null,
-    });
-  }
+  return COLLECTION_CATEGORIES.map(({ label, slug }) => {
+    const rule = CATEGORY_TAG_MAP[slug];
+    const tagIds = new Set(ruleTags.filter((t) => ruleGathersTag(rule, t)).map((t) => t.id));
+    const taggedIds = new Set(links.filter((l) => tagIds.has(l.tagId)).map((l) => l.paintingId));
 
-  return results;
+    const members = allPaintings.filter(
+      (p) =>
+        (!ruleUsesTags(rule) || taggedIds.has(p.id)) &&
+        (!rule.medium || p.medium === rule.medium) &&
+        (!rule.formatType || p.formatType === rule.formatType),
+    );
+
+    return { label, slug, count: members.length, thumbPath: members[0]?.thumbPath ?? null };
+  });
 }
 
 export async function getRelatedPaintings(
@@ -266,12 +272,26 @@ export async function getRelatedPaintings(
   return db.select().from(paintings).where(inArray(paintings.id, relatedIds));
 }
 
-export async function getFilterOptions() {
+/**
+ * The mediums and tags the filter panel offers. Given a category slug, only
+ * those that at least one painting in that category has.
+ */
+export async function getFilterOptions(category?: string): Promise<{
+  mediums: string[];
+  tagsByCategory: Record<string, { id: number; name: string }[]>;
+}> {
+  let inCategory: SQL | undefined;
+  if (category !== undefined) {
+    const conditions = await getCategoryConditions(category);
+    if (!conditions) return { mediums: [], tagsByCategory: {} };
+    inCategory = and(...conditions);
+  }
+
   const [mediums, tagRows] = await Promise.all([
     db
       .select({ medium: paintings.medium })
       .from(paintings)
-      .where(sql`${paintings.medium} IS NOT NULL AND ${paintings.medium} != ''`)
+      .where(and(sql`${paintings.medium} IS NOT NULL AND ${paintings.medium} != ''`, inCategory))
       .groupBy(paintings.medium)
       .orderBy(asc(paintings.medium)),
     db
@@ -284,6 +304,17 @@ export async function getFilterOptions() {
       })
       .from(tags)
       .innerJoin(tagCategories, eq(tags.categoryId, tagCategories.id))
+      .where(
+        inCategory &&
+          inArray(
+            tags.id,
+            db
+              .select({ tagId: paintingTags.tagId })
+              .from(paintingTags)
+              .innerJoin(paintings, eq(paintingTags.paintingId, paintings.id))
+              .where(inCategory),
+          ),
+      )
       .orderBy(asc(tagCategories.sortOrder), asc(tags.sortOrder)),
   ]);
 

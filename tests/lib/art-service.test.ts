@@ -1,8 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createClient } from '@libsql/client';
 import { setupTestDb } from '../helpers/db';
 import { seedCatalog } from '../helpers/seed-catalog';
 import catalogFixture from '../fixtures/catalog.json';
+import { COLLECTION_CATEGORIES } from '@/lib/constants';
 
 let artService: typeof import('@/lib/art-service');
 
@@ -99,6 +100,77 @@ describe('searchPaintings', () => {
   });
 });
 
+// BRP-12: filtering inside a category used to search the whole site.
+describe('searchPaintings within a category', () => {
+  const slugs = (result: { paintings: { slug: string }[] }) => result.paintings.map((p) => p.slug);
+
+  it('leaves out a painting that matches the filter but not the category', async () => {
+    // "Birds of Paradise" is a watercolor with no sea-life tag.
+    const slug = 'birds-of-paradise';
+    expect(slugs(await artService.getPaintingsByCategory('watercolors'))).toContain(slug);
+    expect(slugs(await artService.getPaintingsByCategory('sea-life'))).not.toContain(slug);
+
+    // Without the category (what the category page used to ask for) it comes back.
+    const siteWide = await artService.searchPaintings('', { medium: 'Watercolor' });
+    expect(siteWide.total).toBe(6);
+    expect(slugs(siteWide)).toContain(slug);
+
+    // No sea-life painting in the fixture is a watercolor.
+    const inCategory = await artService.searchPaintings('', {
+      medium: 'Watercolor',
+      category: 'sea-life',
+    });
+    expect(inCategory).toEqual({ paintings: [], total: 0 });
+  });
+
+  it('keeps the paintings that match both the filter and the category', async () => {
+    const siteWide = await artService.searchPaintings('', { medium: 'Acrylic on canvas' });
+    const inCategory = await artService.searchPaintings('', {
+      medium: 'Acrylic on canvas',
+      category: 'sea-life',
+    });
+
+    expect(siteWide.total).toBe(7);
+    expect(inCategory.total).toBe(4);
+    expect(slugs(inCategory).sort()).toEqual([
+      'a-colorful-crowd_product',
+      'a-window-to-the-reef_1',
+      'a-window-to-the-reef_2',
+      'matthews-turtle',
+    ]);
+  });
+
+  it('combines the category with a text query and a tag filter', async () => {
+    const turtles = await artService.searchPaintings('turtle', { category: 'abstracts' });
+    expect(slugs(turtles)).toEqual(['matthews-turtle']);
+
+    const { tagsByCategory } = await artService.getFilterOptions();
+    const beach = Object.values(tagsByCategory)
+      .flat()
+      .find((t) => t.name === 'Beach / shore')!;
+    const beachPalms = await artService.searchPaintings('', {
+      tagIds: [beach.id],
+      category: 'palm-trees',
+    });
+    expect(slugs(beachPalms)).toEqual(['beach-palms-2']);
+  });
+
+  it('matches getPaintingsByCategory when only the category is given', async () => {
+    for (const { slug } of COLLECTION_CATEGORIES) {
+      expect(await artService.searchPaintings('', { category: slug })).toEqual(
+        await artService.getPaintingsByCategory(slug),
+      );
+    }
+  });
+
+  it('returns an empty result for an unknown category slug', async () => {
+    expect(await artService.searchPaintings('', { category: 'not-a-real-category' })).toEqual({
+      paintings: [],
+      total: 0,
+    });
+  });
+});
+
 describe('getAllPaintings', () => {
   it('returns the full catalog with pagination', async () => {
     const { paintings, total } = await artService.getAllPaintings({ page: 1, limit: 5 });
@@ -135,6 +207,30 @@ describe('getFilterOptions', () => {
     );
     expect(Object.keys(tagsByCategory).length).toBeGreaterThan(0);
   });
+
+  it('offers only options that have a painting in the given category', async () => {
+    const { mediums, tagsByCategory } = await artService.getFilterOptions('sea-life');
+
+    expect(mediums).toEqual(['Acrylic on canvas', 'Mixed media']);
+
+    const offered = Object.values(tagsByCategory).flat();
+    expect(offered.map((t) => t.name)).toContain('Sea turtles');
+    expect(offered.map((t) => t.name)).not.toContain('Palm trees');
+    for (const tag of offered) {
+      const { total } = await artService.searchPaintings('', {
+        tagIds: [tag.id],
+        category: 'sea-life',
+      });
+      expect(total, tag.name).toBeGreaterThan(0);
+    }
+  });
+
+  it('offers nothing for a category with no paintings', async () => {
+    expect(await artService.getFilterOptions('mermaids-whimsy')).toEqual({
+      mediums: [],
+      tagsByCategory: {},
+    });
+  });
 });
 
 describe('getCategoryCards', () => {
@@ -143,6 +239,28 @@ describe('getCategoryCards', () => {
 
     const watercolors = cards.find((c) => c.slug === 'watercolors');
     expect(watercolors?.count).toBe(6);
+  });
+
+  it('agrees with getPaintingsByCategory on every count and first painting', async () => {
+    const expected = [];
+    for (const { label, slug } of COLLECTION_CATEGORIES) {
+      const { total, paintings } = await artService.getPaintingsByCategory(slug, { limit: 1 });
+      expected.push({ label, slug, count: total, thumbPath: paintings[0]?.thumbPath ?? null });
+    }
+
+    expect(await artService.getCategoryCards()).toEqual(expected);
+  });
+
+  it('takes a handful of queries, not several per category', async () => {
+    const { db } = await import('@/db');
+    const execute = vi.spyOn(db.$client, 'execute');
+    try {
+      await artService.getCategoryCards();
+      expect(execute.mock.calls.length).toBeGreaterThan(0);
+      expect(execute.mock.calls.length).toBeLessThanOrEqual(4);
+    } finally {
+      execute.mockRestore();
+    }
   });
 });
 
