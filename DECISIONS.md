@@ -341,3 +341,21 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 5. **No cache header for `/fonts/*` yet;** it joins the security headers in BRP-10.
 
 **Open:** README.md's design line is updated; Architecture §12 describes the old look and is not edited (rule 8).
+
+---
+
+## D27 — The site chrome: one page list, a native dialog for the phone menu, and a footer that states only confirmed facts (2026-12-23)
+
+**Context.** Jira BRP-9 (PLAN.md Phase 0), built by a sub-agent and verified by another (check 262 tests, e2e 144 passed on desktop and Pixel 7, build clean). Commit 8eafb77.
+
+**Decisions.**
+
+1. **One page list.** `NAV_ITEMS` in `src/lib/constants.ts` drives the header, the phone menu and the footer: Collection (nine categories and "View all"), Murals, Mural Trail, Story, Press, Visit, Commissions (`/custom`), Contact, Shop (external). `/ar` is not listed (decision 8 of 2026-10-06).
+2. **Sticky header at the unchanged 68px** (`--header-height`), so no page needs a top offset. The full list shows from 1024px; below that a labelled "Menu" button opens the phone menu, and Shop is only inside the menu.
+3. **Collection is a button on desktop,** opening on click only (not hover); it closes on Escape, on a press outside, on choosing a link and on route change; its links are out of the tab order while closed. The `/collection` page is reached through "View all"; the button carries `aria-current="true"` on any collection page, and `aria-current="page"` goes only on the exact page's link. In the phone menu, Collection is a plain link with the categories always listed beneath it.
+4. **The phone menu is a native `<dialog>`** opened with `showModal()`: focus trap, Escape and the inert page behind come from the browser; focus returns to the button on close; scroll lock is CSS only (`:has()`). Cream panel, full width to 420px, right-aligned over a dimmed page above that.
+5. **External links** (Shop, social) open in a new tab with an arrow and hidden "(opens in a new tab)" text. Social links are text, not icons, in the footer.
+6. **The footer states only what is confirmed:** "Rachel Pierce Art Gallery" (the wording already on the mosaic's Visit panel, in the mural data and the trail emails), the address, the social links, the page list, and "© {year} Rachel Pierce. All rights reserved." (the mosaic's wording; the old "by Rachel Pierce, LLC" line is gone until BRP-24 confirms the legal name). The newsletter sign-up (no newsletter exists; BRP-25) and the sister-business cards (BRP-24) are removed, and `CrossSellModule.tsx` with them. No phone, email or hours until BRP-24.
+7. **Styling** lives in `src/components/chrome.css` on the shared tokens only; no inline style objects in the chrome. The skip link focuses `<main>` without drawing a ring around the whole page.
+
+**Known, carried to the Phase 3 polish:** the phone menu stays open if the window is widened past 1024px while open; after choosing a menu link, focus returns to the menu button rather than the new page's content. **Open for BRP-24:** the footer links the `@byrachelpierce` YouTube handle from `SOCIAL`, the mosaic links the channel URL; one of them is wrong.
