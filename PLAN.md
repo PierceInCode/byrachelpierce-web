@@ -372,20 +372,20 @@ Still open:
 
 ---
 
-## 5. Timeline and tickets (Jira project BRP, created 2026-10-06)
+## 5. Timeline and tickets (Jira project BRP)
 
-Target cutover: Tuesday 2026-12-08. Dates are the plan as of 2026-10-06; Jira holds the live ones.
+Re-planned 2026-12-23: every open ticket moved forward 78 days from the 2026-10-06 plan. Target cutover: Wednesday 2027-02-24. Jira holds the live dates and statuses.
 
-| Phase                     | Epic   | Start      | Due                      | Tickets          |
-| ------------------------- | ------ | ---------- | ------------------------ | ---------------- |
-| 0 Foundations             | BRP-1  | 2026-10-06 | 2026-10-17               | BRP-8 to BRP-13  |
-| 1 Data                    | BRP-2  | 2026-10-08 | 2026-11-14               | BRP-14 to BRP-18 |
-| 2 Content from Rachel     | BRP-3  | 2026-10-07 | 2026-11-07               | BRP-19 to BRP-28 |
-| 3 Page rebuilds           | BRP-4  | 2026-10-20 | 2026-11-25               | BRP-29 to BRP-37 |
-| 4 SEO overhaul            | BRP-5  | 2026-10-13 | 2026-11-27               | BRP-38 to BRP-45 |
-| 5 Platform and operations | BRP-6  | 2026-10-06 | 2026-11-27               | BRP-46 to BRP-49 |
-| 6 Launch                  | BRP-7  | 2026-12-01 | 2026-12-22               | BRP-51 to BRP-53 |
-| 7 After launch            | BRP-54 | 2026-12-15 | 2027-01-30 (placeholder) | BRP-50           |
+| Phase                     | Epic   | Start      | Due                      | Tickets                                |
+| ------------------------- | ------ | ---------- | ------------------------ | -------------------------------------- |
+| 0 Foundations             | BRP-1  | 2026-12-23 | 2027-01-03               | BRP-8 to BRP-13                        |
+| 1 Data                    | BRP-2  | 2026-10-08 | 2027-01-31               | BRP-14 to BRP-18 (14, 16, 17, 18 done) |
+| 2 Content from Rachel     | BRP-3  | 2026-12-24 | 2027-01-24               | BRP-19 to BRP-28                       |
+| 3 Page rebuilds           | BRP-4  | 2027-01-06 | 2027-02-11               | BRP-29 to BRP-37                       |
+| 4 SEO overhaul            | BRP-5  | 2026-12-30 | 2027-02-13               | BRP-38 to BRP-45                       |
+| 5 Platform and operations | BRP-6  | 2026-12-23 | 2027-02-13               | BRP-46 to BRP-49                       |
+| 6 Launch                  | BRP-7  | 2027-02-17 | 2027-03-10               | BRP-51 to BRP-53                       |
+| 7 After launch            | BRP-54 | 2027-03-03 | 2027-04-18 (placeholder) | BRP-50                                 |
 
 Owner-assigned tickets: BRP-3, 16, 20 to 28, 44, 46, 47, 48, 51, 52, 53. Dependencies are "blocks" links in Jira.
 
