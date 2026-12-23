@@ -1,6 +1,6 @@
 /**
- * Layout for every page except the home page: the site Header, the page
- * content pushed below it, and the Footer.
+ * Layout for every page except the home page: a skip link, the site Header,
+ * the page content and the Footer.
  *
  * `(site)` is a route group, so it adds nothing to the URLs: this folder's
  * `collection/page.tsx` is still served at `/collection`. The home page sits
@@ -10,6 +10,7 @@
 
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import '@/components/chrome.css';
 
 export default function SiteLayout({
   children,
@@ -17,23 +18,15 @@ export default function SiteLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: '100dvh',
-      }}
-    >
+    <div className="site">
+      <a className="site-skip" href="#main-content">
+        Skip to content
+      </a>
       <Header />
-
-      {/*
-       * The header is fixed/sticky, so pages need top padding.
-       * The 68px offset matches the header height set in Header.tsx.
-       */}
-      <main id="main-content" style={{ flex: 1, paddingTop: '68px' }} tabIndex={-1}>
+      {/* The header is sticky and takes its own space, so the content needs no offset. */}
+      <main id="main-content" tabIndex={-1}>
         {children}
       </main>
-
       <Footer />
     </div>
   );

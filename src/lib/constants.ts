@@ -18,6 +18,7 @@ export const SHOP_URL = 'https://store33134078.company.site/';
 
 // ── Gallery Location ─────────────────────────────────────────────────────
 
+export const GALLERY_NAME = 'Rachel Pierce Art Gallery';
 export const GALLERY_ADDRESS = '1571 Periwinkle Way, Sanibel Island, FL 33957';
 export const GALLERY_PHONE = '';
 export const GALLERY_EMAIL = '';
@@ -142,13 +143,16 @@ export const CATEGORY_TAG_MAP: Record<string, CategoryRule> = {
 
 // ── Navigation ────────────────────────────────────────────────────────────
 
-export const NAV_ITEMS = [
-  { label: 'Home', href: '/' },
-  {
-    label: 'Shop',
-    href: SHOP_URL,
-    external: true,
-  },
+export interface NavItem {
+  label: string;
+  href: string;
+  /** Leaves this site: opens in a new tab and is marked as such. */
+  external?: boolean;
+  children?: readonly NavItem[];
+}
+
+/** The page list for the header, the mobile menu and the footer, in order. */
+export const NAV_ITEMS: readonly NavItem[] = [
   {
     label: 'Collection',
     href: '/collection',
@@ -157,11 +161,15 @@ export const NAV_ITEMS = [
         label: c.label,
         href: `/collection/${c.slug}`,
       })),
-      { label: 'View All', href: '/collection' },
+      { label: 'View all', href: '/collection' },
     ],
   },
-  { label: 'Story', href: '/story' },
   { label: 'Murals', href: '/murals' },
-  { label: 'Events & Visit', href: '/visit' },
+  { label: 'Mural Trail', href: '/murals/trail' },
+  { label: 'Story', href: '/story' },
+  { label: 'Press', href: '/press' },
+  { label: 'Visit', href: '/visit' },
+  { label: 'Commissions', href: '/custom' },
   { label: 'Contact', href: '/contact' },
-] as const;
+  { label: 'Shop', href: SHOP_URL, external: true },
+];

@@ -1,0 +1,313 @@
+/*
+ * The header, mobile menu and footer around every page except the home page,
+ * in the home-page mosaic's voice: Boska for names, Switzer for small text,
+ * cream panels on deep water, hairline rules. Colours come from the tokens in
+ * globals.css, which also sets the focus ring and the 44px touch targets.
+ *
+ * The navigation fits the bar from 1024px; below that the menu button takes
+ * its place.
+ */
+
+.site {
+  --rule-on-gulf: color-mix(in srgb, var(--color-paper) 20%, transparent);
+  --soft-on-gulf: color-mix(in srgb, var(--color-paper) 80%, transparent);
+  --gutter: 16px;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.site > main {
+  flex: 1;
+}
+/* The skip link focuses the content; a ring around the whole page says nothing. */
+.site > main:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Keep skip-link targets and focused controls clear of the sticky header. */
+html:has(.site-header) {
+  scroll-padding-top: var(--header-height);
+}
+html:has(.site-dialog[open]) {
+  overflow: hidden;
+}
+
+.site-skip {
+  position: fixed;
+  z-index: 60;
+  top: 12px;
+  left: 16px;
+  padding: 11px 18px;
+  border-radius: 8px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 500;
+}
+.site-skip:not(:focus) {
+  transform: translateY(-200%);
+}
+
+/* ── Shared pieces ── */
+.site-wordmark {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  font: italic 400 1.5rem/1 var(--font-display);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.site-wordmark small {
+  margin-top: 5px;
+  font: 500 12px/1.3 var(--font-text);
+  letter-spacing: 0.01em;
+  opacity: 0.8;
+}
+.site-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.site-external,
+.site-chevron {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-left: 5px;
+}
+.site-menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  /* Room inside the focus ring, with the text still on the page margin. */
+  margin-right: -10px;
+  padding: 0 10px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.site-menu-button svg {
+  width: 22px;
+  height: 12px;
+}
+
+/* ── Header ── */
+.site-header {
+  position: sticky;
+  z-index: 50;
+  top: 0;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--header-height);
+  padding: 0 var(--gutter);
+  background: var(--color-gulf);
+  color: var(--color-paper);
+}
+.site-nav {
+  display: none;
+}
+.site-nav > ul {
+  display: flex;
+  gap: 6px;
+  margin-right: -8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.site-nav > ul > li {
+  position: relative;
+}
+.site-nav > ul > li > .site-link {
+  padding: 0 8px;
+  color: var(--soft-on-gulf);
+}
+.site-nav > ul > li > .site-link:is(:hover, [aria-current], [aria-expanded='true']) {
+  color: var(--color-paper);
+}
+.site-nav > ul > li > .site-link[aria-current] {
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 7px) / 100% 2px no-repeat
+    content-box;
+}
+.site-chevron {
+  transition: transform 0.3s var(--ease-out-expo);
+}
+[aria-expanded='true'] > .site-chevron {
+  transform: rotate(180deg);
+}
+
+/* The Collection menu */
+.site-menu {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: -18px;
+  width: 440px;
+  padding: 14px 26px 20px;
+  border-radius: 0 0 14px 14px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: 0 34px 60px -22px color-mix(in srgb, var(--color-deep) 75%, transparent);
+  columns: 2;
+  column-gap: 26px;
+}
+.site-menu > li {
+  break-inside: avoid;
+  border-bottom: 1px solid var(--color-rule);
+}
+.site-menu .site-link,
+.site-rows .site-link {
+  width: 100%;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.site-menu .site-link {
+  font-size: 1.1rem;
+}
+.site-menu .site-link:is(:hover, [aria-current]),
+.site-dialog .site-link:is(:hover, [aria-current]) {
+  font-style: italic;
+}
+
+/* ── Mobile menu ── */
+.site-dialog {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(100%, 420px);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.site-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-deep) 70%, transparent);
+}
+.site-dialog-body {
+  min-height: 100%;
+  padding: 0 var(--gutter) calc(20px + env(safe-area-inset-bottom));
+}
+.site-dialog-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--header-height);
+}
+.site-rows {
+  border-top: 1px solid var(--color-rule);
+}
+.site-rows > li {
+  border-bottom: 1px solid var(--color-rule);
+}
+.site-rows > li > .site-link {
+  min-height: 52px;
+  font-size: 1.4rem;
+}
+.site-subrows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 14px;
+  padding-bottom: 10px;
+}
+.site-subrows .site-link {
+  color: var(--color-mute);
+  font-family: var(--font-text);
+  font-size: 14px;
+  letter-spacing: normal;
+}
+.site-subrows .site-link[aria-current] {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+/* ── Footer ── */
+.site-footer {
+  padding: 44px var(--gutter) calc(20px + env(safe-area-inset-bottom));
+  background: var(--color-gulf);
+  color: var(--color-paper);
+}
+.site-footer-grid {
+  display: grid;
+  gap: 28px;
+}
+.site-footer-name {
+  font: 300 1.9rem/1.05 var(--font-display);
+  letter-spacing: -0.022em;
+}
+.site-footer address {
+  margin-top: 12px;
+  color: var(--soft-on-gulf);
+  font-style: normal;
+}
+.site-footer-pages {
+  columns: 2;
+}
+.site-footer .site-link {
+  color: var(--soft-on-gulf);
+}
+.site-footer .site-link:is(:hover, [aria-current]) {
+  color: var(--color-paper);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.site-copyright {
+  margin-top: 32px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule-on-gulf);
+  color: var(--soft-on-gulf);
+  font-size: 13px;
+}
+
+@media (min-width: 768px) {
+  .site-footer-grid {
+    grid-template-columns: 1.4fr 1.4fr 0.6fr;
+  }
+}
+
+@media (min-width: 1024px) {
+  .site {
+    --gutter: 30px;
+  }
+  .site-header > .site-wordmark {
+    font-size: 1.7rem;
+  }
+  .site-nav {
+    display: block;
+  }
+  .site-header > .site-menu-button {
+    display: none;
+  }
+  .site-footer {
+    padding-top: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-menu:not([hidden]) {
+    animation: site-menu-in 0.35s var(--ease-out-expo);
+  }
+  .site-dialog[open] {
+    animation: site-dialog-in 0.45s var(--ease-out-expo);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-chevron {
+    transition: none;
+  }
+}
+@keyframes site-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes site-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}

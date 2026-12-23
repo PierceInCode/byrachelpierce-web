@@ -62,6 +62,8 @@
   --font-text: 'Switzer', system-ui, sans-serif;
 
   --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
+
+  --header-height: 68px; /* the site header (chrome.css); the home page has its own top bar */
 }
 
 /**
@@ -386,12 +388,6 @@ nav a {
 .card-hover:hover {
   box-shadow: var(--shadow-md) !important;
   transform: translateY(-3px) !important;
-}
-
-/* Nav text hover: white + bg */
-.nav-link-hover:hover {
-  color: var(--color-white) !important;
-  background-color: rgba(255, 255, 255, 0.15) !important;
 }
 
 /* Text link hover: hotpink */
