@@ -306,3 +306,20 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 - **YouTube link.** The mosaic links to `youtube.com/channel/UCS-vpysj6A7F5DRqcEcCu-A`, which differs from `SOCIAL.youtube` in `src/lib/constants.ts`. One of them is wrong or out of date.
 - **Deferred by the operator:** a copyright line on phone-width screens (wide screens have one); swapping the logo for a vector version when one is found; restyling the other pages.
 - **Short laptop screens.** On the Murals and Giving tabs the photograph is shown only when at least 240px is free above the panel. At 1280x720 there is not, so it is hidden there. Carried over from the approved prototype unchanged.
+
+---
+
+## D25 — The gallery's catalogue database is the source of truth; `import-catalogue` replaces the old one-time migration; categories follow whole tag groups (2026-12-23)
+
+**Context.** The gallery reviewed every painting in `ArtDatabase/art_collection.db` through `art_admin.py` between 10 and 20 October 2026 (Jira BRP-14 to BRP-17, PLAN.md Phase 1): 307 titles corrected, years on 495 works, sizes in inches on 208, availability on 501, 105 new tags, every record marked confirmed. The director of operations approved all new tags; on 2026-12-23 the operator confirmed five spelling fixes (Banyan, Muhly, Scotch Bonnet, Scallop, Blacktip) and eight merges (Pufferfish, Lionfish, Alligator, Butterfly, Daisy, French Bulldog, Bulldog, Scottish Terrier), applied in the catalogue database with a backup first.
+
+**Decisions.**
+
+1. **`scripts/import-catalogue.ts` is the only way catalogue data enters the site.** It reads the catalogue database by `id` (equal to the site's painting id after a load), writes `scripts/art-data.json`, loads the catalogue tables of a local `file:` database in one transaction, and rebuilds the mosaic. Dry run by default; `--apply` writes; any non-local database target is refused. The production load is an operator step with a backup (BRP-48). `scripts/migrate-art-data.ts` (an unguarded plain INSERT against whatever the environment pointed at) is deleted.
+2. **A title beginning `*DUPE*` means "duplicate record, leave out".** This is the gallery's own convention from the review; the import honours it and lists what it left out. 30 records are excluded this way, so the site shows 501 paintings, not 528.
+3. **Page addresses do not change on import.** Slugs are carried from the previous catalogue file by id, so a re-import never moves a page. Renaming addresses to match the clean titles is a separate step (BRP-15).
+4. **`paintings.year_created`** is added (migration `0004_add_painting_year.sql`, additive, applied locally; production applies it before its first load).
+5. **Category rules may name whole tag categories** (`CategoryRule.tagCategories`, with `excludeTags`), so a tag the gallery adds later under Birds, Sea Life or Flora counts without a code change. Sea life, birds and wildlife, and florals use this; beach and coastal, palm trees and whimsy keep named tags. The whimsy and coastal subjects that live under "Wildlife / Other" are excluded from birds and wildlife by name. Result on the imported catalogue: beach 315, sea life 203, birds and wildlife 154, florals 35, abstracts 61, palms 53, whimsy 32, watercolors 116, line art 5; two paintings fall in no category (96 "Motorcycle Ride", 265 "Reading"; they have no subject tag).
+6. **Nothing is guessed.** The import reports but does not change: three works with a height and depth but no width (32 "Blowing In", 170 "Lighthouse Memories", 299 "Scuba Back"; the depth column probably holds the width) and two titles used by two different works ("Mangrove Cuckoo" 196 and 435; "SCCF Sea Water Abstract 2" 276 and 281). These are for the gallery to settle in the admin page.
+
+**Not yet done:** availability now holds the catalogue's wording ("Available - original for sale", "Sold - prints available", "Sold - no prints"); `src/lib/availability.ts` only recognises "available" and "sold" and shows anything else as literal text. The painting page rebuild (BRP-30) reads the new wording and the Products Available tags.
