@@ -36,19 +36,23 @@ import { test, expect } from '@playwright/test';
  */
 
 test.describe('collection browse/filter/paginate/search', () => {
-  test('category page: checking a tag filter narrows the rendered grid', async ({ page }) => {
+  test('category page: checking a tag filter narrows the rendered grid', async ({
+    page,
+    isMobile,
+  }) => {
     await page.goto('/collection/birds-wildlife');
 
     const initialCount = await page.locator('[data-testid="artwork-card"]').count();
     expect(initialCount).toBe(5);
 
+    // Phone widths hide the sidebar; the same filters sit behind a toggle.
+    if (isMobile) await page.getByRole('button', { name: 'Filters' }).click();
+    const filters = page.locator(isMobile ? '.filter-drawer-mobile' : 'aside.filter-sidebar');
+
     // The tag filter sidebar groups tags by category inside collapsed
     // <details> elements — expand "Wildlife / Other" (where "Cats" lives)
     // before interacting with its checkbox.
-    await page
-      .locator('aside.filter-sidebar details', { hasText: 'Wildlife / Other' })
-      .locator('summary')
-      .click();
+    await filters.locator('details', { hasText: 'Wildlife / Other' }).locator('summary').click();
 
     // Clicking the checkbox triggers a client-side navigation (the URL's
     // `tags` search param changes), which re-renders the server-rendered

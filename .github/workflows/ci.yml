@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, development]
   pull_request:
 
 # One live run per ref: the self-hosted runner executes one job at a time, so a
@@ -30,6 +30,10 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # Fails today on advisories that predate this step. BRP-49 decides those
+      # findings; drop continue-on-error once it has.
+      - run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck

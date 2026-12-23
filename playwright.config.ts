@@ -23,7 +23,11 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // Chromium-based phone, so CI's `playwright install chromium` covers it.
+    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+  ],
   webServer: {
     command: `npm run db:seed-ci && npm run build && npx next start -p ${PORT}`,
     port: PORT,
