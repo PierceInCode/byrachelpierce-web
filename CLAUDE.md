@@ -1,6 +1,6 @@
 # byrachelpierce-web — Standing Orders for Claude Code
 
-You are finishing this site to ship, following `docs/FINAL-BUILD-SPEC.md` ("the Spec") against the behavior contract `docs/SITE-ARCHITECTURE-v2.md` ("the Architecture"). Work proceeds R0 → R5 per the Spec. Environment: Windows 11, Node 20, npm; deploys via Vercel; **the Turso database is live production**.
+You are finishing this site to ship, following `docs/FINAL-BUILD-SPEC.md` ("the Spec") against the behavior contract `docs/SITE-ARCHITECTURE-v2.md` ("the Architecture"). Work proceeds R0 → R5 per the Spec. Environment: Windows 11, Node 22 or later (Vercel builds on 24), npm; deploys via Vercel; **the Turso database is live production**.
 
 ## Commands
 - Everything: `npm run check` (lint + format:check + typecheck + test)
