@@ -228,7 +228,7 @@ export async function restoreTables(
 }
 
 /** Parse the COMMENTED production creds from .env.local (never printed). */
-function readProdCreds(): { url: string; token: string } {
+export function readProdCreds(): { url: string; token: string } {
   const env = readFileSync(new URL('../.env.local', import.meta.url), 'utf8');
   const url = env
     .match(/^#+\s*TURSO_DATABASE_URL\s*=\s*["']?(libsql:\/\/[^"'\r\n]+)/m)?.[1]
