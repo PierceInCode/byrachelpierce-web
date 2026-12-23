@@ -53,4 +53,8 @@ describe('mosaic layout', () => {
   it('describes an atlas wide enough to hold every tile', () => {
     expect(atlasColumns * atlasColumns).toBeGreaterThanOrEqual(tiles.length);
   });
+
+  it('names the atlas image by the hash of its contents', () => {
+    expect(MOSAIC_LAYOUT.atlasPath).toMatch(/^mosaic\/atlas-[0-9a-f]{8}\.jpg$/);
+  });
 });

@@ -50,7 +50,7 @@ export default function HomePage() {
       layout={MOSAIC_LAYOUT}
       islandPath={ISLAND_PATH}
       captivaPath={CAPTIVA_PATH}
-      atlasUrl={artUrl('mosaic/atlas.jpg')}
+      atlasUrl={artUrl(MOSAIC_LAYOUT.atlasPath)}
       thumbBase={artUrl('thumbs')}
       webBase={artUrl('web')}
       logoUrl={artUrl('site/brp-logo.png')}

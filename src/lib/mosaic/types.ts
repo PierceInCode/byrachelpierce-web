@@ -18,6 +18,8 @@ export interface MosaicTile {
 export interface MosaicLayout {
   /** Side of one square cell, in world units. */
   cellSize: number;
+  /** The atlas image, relative to the art folder, named by its content hash. */
+  atlasPath: string;
   /** Tiles per row in the atlas image. */
   atlasColumns: number;
   /** Side of one atlas tile, in pixels. */

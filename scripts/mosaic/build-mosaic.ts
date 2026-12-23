@@ -11,25 +11,29 @@
  * Inputs:  scripts/art-data.json (the catalogue), public/art/thumbs/ (local
  *          thumbnails, gitignored), src/lib/mosaic/coast.ts (the outline).
  * Outputs: src/lib/mosaic/layout.json (committed data) and
- *          public/art/mosaic/atlas.jpg (an image, so gitignored like the rest
- *          of public/art; it is synced to Blob with the other art).
+ *          public/art/mosaic/atlas-<hash>.jpg (an image, so gitignored like
+ *          the rest of public/art; it is synced to Blob with the other art).
+ *          The hash is of the image's bytes, layout.json records the name as
+ *          `atlasPath`, and atlases from earlier builds are removed.
  *
  * It reads the catalogue file, not the database, so it never touches Turso.
  * Re-run it after the catalogue changes: npm run mosaic:build
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { WORLD_HEIGHT } from '../../src/lib/mosaic/coast';
 import { isOnIsland, projectLatLng, type WorldPoint } from '../../src/lib/mosaic/geo';
 import { PLACES } from '../../src/lib/mosaic/places';
 import { spaceTitle } from '../../src/lib/mosaic/titles';
 import type { MosaicLayout } from '../../src/lib/mosaic/types';
+import { atlasFileName, staleAtlasFiles } from './atlas-name';
 
 const CATALOGUE = 'scripts/art-data.json';
 const THUMBS = 'public/art/thumbs';
 const LAYOUT_OUT = 'src/lib/mosaic/layout.json';
-const ATLAS_OUT = 'public/art/mosaic/atlas.jpg';
+const ART_DIR = 'public/art';
+const ATLAS_DIR = 'mosaic';
 const ATLAS_TILE = 64;
 
 interface CataloguePainting {
@@ -199,8 +203,7 @@ async function main(): Promise<void> {
       top: Math.floor(i / columns) * ATLAS_TILE,
     })),
   );
-  mkdirSync(path.dirname(ATLAS_OUT), { recursive: true });
-  await sharp({
+  const atlas = await sharp({
     create: {
       width: columns * ATLAS_TILE,
       height: Math.ceil(items.length / columns) * ATLAS_TILE,
@@ -210,9 +213,18 @@ async function main(): Promise<void> {
   })
     .composite(composites)
     .jpeg({ quality: 82 })
-    .toFile(ATLAS_OUT);
+    .toBuffer();
+  const atlasName = atlasFileName(atlas);
+  const atlasDir = path.join(ART_DIR, ATLAS_DIR);
+  mkdirSync(atlasDir, { recursive: true });
+  writeFileSync(path.join(atlasDir, atlasName), atlas);
+  for (const stale of staleAtlasFiles(readdirSync(atlasDir), atlasName)) {
+    rmSync(path.join(atlasDir, stale));
+  }
+  const atlasPath = `${ATLAS_DIR}/${atlasName}`;
 
   const layout: MosaicLayout = {
+    atlasPath,
     cellSize: Number(size.toFixed(3)),
     atlasColumns: columns,
     atlasTile: ATLAS_TILE,
@@ -223,7 +235,7 @@ async function main(): Promise<void> {
   console.log(
     `mosaic: ${items.length} paintings, cell ${size.toFixed(2)} units; placed by subject ` +
       `${placed.join('/')} (lighthouse/mangrove/birds/shore), ${rest.length} by colour ` +
-      `-> ${LAYOUT_OUT}, ${ATLAS_OUT}`,
+      `-> ${LAYOUT_OUT}, ${ART_DIR}/${atlasPath}`,
   );
 }
 
