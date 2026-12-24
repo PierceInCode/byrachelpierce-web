@@ -4,6 +4,8 @@ _Milquetoast's ledger — the single source of truth for "where are we", committ
 
 ## Current state
 
+**2026-12-23, late — BRP-55.** The murals map background had broken on the preview (CARTO's free tiles now demand a key). Switched to OpenStreetMap's own tiles; checks pass; verified locally; pushed. See D35.
+
 **2026-12-23, night — BRP-15 released.** Operator uploaded 437 renamed images and loaded the live database (215 addresses swapped, checks passed); development pushed at b1d3e00; preview rebuilt with the clean addresses and the 248 redirects. Title oddities awaiting the operator's decision are in D34. Next: Phase 2 spreadsheets for Rachel (BRP-19) and the Phase 3 page rebuilds.
 
 **2026-12-23, late night — BRP-15 built (D34), awaiting the operator's release steps.** Addresses now come from titles (217 of 496 changed), 436 image files renamed locally, a 248-entry redirect table tested end to end. Not yet pushed: the operator must upload the renamed images and load the live database first, then development is pushed. Title oddities for the operator are listed in D34.
@@ -49,6 +51,7 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 ## History
 
 - 2026-12-23 — BRP-15 released: live database and image host on clean addresses. Closed.
+- 2026-12-23 — BRP-55: murals map moved to OpenStreetMap tiles after CARTO began requiring a key.
 - 2026-12-23 — BRP-15: title-based addresses, redirect table, image renames (D34).
 - 2026-12-23 — Live database loaded by the operator (496 paintings); images uploaded; preview rebuilt. BRP-47, BRP-48 closed.
 - 2026-12-23 — apply-migration tool; 0004 on production; import --prod mode; starred-note exclusion (496 paintings); hashed collage image; D32, D33.

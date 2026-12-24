@@ -111,9 +111,9 @@ function contentSecurityPolicy(): string {
     // 'unsafe-inline': the older pages use style={{ }} and Leaflet positions
     // the murals map with inline styles.
     "style-src 'self' 'unsafe-inline'",
-    // cartocdn.com serves the murals map's tiles (MuralMap.tsx); data: covers
+    // tile.openstreetmap.org serves the murals map's tiles (MuralMap.tsx); data: covers
     // small images the build inlines from Leaflet's stylesheet.
-    `img-src 'self' data:${artOrigin} https://*.basemaps.cartocdn.com`,
+    `img-src 'self' data:${artOrigin} https://tile.openstreetmap.org`,
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",

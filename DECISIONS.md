@@ -447,3 +447,13 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 **Release order** (same as D33, and it matters more now): upload images, load the live database, deploy at once. Code deployed before the load would redirect old addresses to pages that do not exist yet.
 
 **For the operator's title decisions** (addresses follow once fixed in the painting admin tool and the import re-run): "Watch Your Step Product" (394), "...Welcoming Commitee" (285), "Banyon Beach Blues" (18, the tag was corrected to Banyan); "Midnight Calla Lilies" (209, removed) is probably the same work as "Calla Lilies By Midnight" (54); the SCCF series has four near-identical titles (275, 276, 279, 281), giving `sccf-sea-water-abstract-2-2`.
+
+---
+
+## D35 — The murals map's background tiles come from OpenStreetMap's own tile server, not CARTO (2026-12-23)
+
+**Context.** BRP-55. On the development preview every tile of the murals map carried the watermark "API KEY REQUIRED — carto.com/basemaps/apikey": CARTO's free basemaps now need a registered key. Pins, pop-ups and directions were unaffected.
+
+**Choice.** `MuralMap.tsx` loads `https://tile.openstreetmap.org/{z}/{x}/{y}.png` (no subdomains, no retina suffix), attribution reduced to the OpenStreetMap credit; the Content-Security-Policy `img-src` entry and its test swap `*.basemaps.cartocdn.com` for `tile.openstreetmap.org`. Operator approved the choice over registering a CARTO key (another account, another secret on Vercel, a provider that has already changed terms once). D30's list of report-only allowances now reads "OpenStreetMap map tiles" where it said CARTO.
+
+**Consequences.** OpenStreetMap's tile usage policy asks for the credit line (shown) and a normal browser Referer (the site sends `strict-origin-when-cross-origin`); it discourages heavy traffic, which this site does not produce. Tiles are not retina-sharp on high-density screens. If the gallery ever wants a styled basemap again, that is a key-holding provider and a DECISIONS entry.

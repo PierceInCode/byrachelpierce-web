@@ -166,18 +166,17 @@ export default function MuralMap({ onMuralClick }: MuralMapProps) {
         // ── Tile Layer: the actual map imagery ──────────────────────────────
         //
         // Leaflet maps are composed of "tiles" — small square images fetched from a CDN.
-        // CartoDB Voyager is a free, no-API-key-required tile set that looks clean and
-        // modern. The URL template uses {s} (subdomain), {z} (zoom), {x}/{y} (tile coords).
-        // Leaflet fills these in automatically as the user pans and zooms.
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        // These come from OpenStreetMap's own tile server, which is free and needs no
+        // API key. Its usage policy asks for the attribution line below and a normal
+        // browser Referer (our Referrer-Policy, strict-origin-when-cross-origin, sends
+        // one). We used CARTO's free tiles until they began requiring an API key in
+        // late 2026. The URL template uses {z} (zoom) and {x}/{y} (tile coords), which
+        // Leaflet fills in automatically as the user pans and zooms.
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           // Attribution is legally required by OpenStreetMap's license (ODbL).
           // Leaflet displays this text in the bottom-right corner of the map.
           attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-          // The tile provider supports 4 subdomains (a, b, c, d) for load balancing.
-          // Browsers limit concurrent requests per domain, so using multiple subdomains
-          // lets the browser fetch tiles in parallel — faster map loading.
-          subdomains: 'abcd',
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
           // Maximum native zoom the tile set supports. Beyond this, Leaflet upscales.
           maxNativeZoom: 19,
           maxZoom: 22,

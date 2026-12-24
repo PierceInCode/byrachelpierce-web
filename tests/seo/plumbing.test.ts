@@ -97,7 +97,7 @@ describe('response headers', () => {
     expect(headers).not.toHaveProperty('Content-Security-Policy');
     const policy = headers['Content-Security-Policy-Report-Only'];
     expect(policy).toContain(
-      "img-src 'self' data: https://blob.example.invalid https://*.basemaps.cartocdn.com",
+      "img-src 'self' data: https://blob.example.invalid https://tile.openstreetmap.org",
     );
     expect(policy).not.toContain('unsafe-eval');
   });
