@@ -9,6 +9,7 @@ import { db } from '@/db';
 import { paintings, tags, tagCategories, paintingTags } from '@/db/schema';
 import { eq, like, inArray, or, sql, and, desc, asc, type SQL } from 'drizzle-orm';
 import {
+  CATEGORY_COVERS,
   CATEGORY_TAG_MAP,
   COLLECTION_CATEGORIES,
   HIDDEN_FILTER_TAG_CATEGORIES,
@@ -200,9 +201,10 @@ export async function getAllPaintingSlugs(): Promise<string[]> {
 }
 
 /**
- * The nine category cards for the collection landing page. Three queries in
+ * The category cards for the collection landing page. Three queries in
  * all, whatever the number of categories: the membership rules are applied
- * here in memory, and agree with getPaintingsByCategory (tested).
+ * here in memory, and agree with getPaintingsByCategory (tested). Each cover is
+ * the painting named in CATEGORY_COVERS, or else the first member by title.
  */
 export async function getCategoryCards(): Promise<CategoryCardData[]> {
   const [ruleTags, allPaintings] = await Promise.all([
@@ -210,6 +212,7 @@ export async function getCategoryCards(): Promise<CategoryCardData[]> {
     db
       .select({
         id: paintings.id,
+        slug: paintings.slug,
         medium: paintings.medium,
         formatType: paintings.formatType,
         thumbPath: paintings.thumbPath,
@@ -240,7 +243,10 @@ export async function getCategoryCards(): Promise<CategoryCardData[]> {
         (!rule.formatType || p.formatType === rule.formatType),
     );
 
-    return { label, slug, count: members.length, thumbPath: members[0]?.thumbPath ?? null };
+    const chosen = allPaintings.find((p) => p.slug === CATEGORY_COVERS[slug]);
+    const thumbPath = (chosen ?? members[0])?.thumbPath ?? null;
+
+    return { label, slug, count: members.length, thumbPath };
   });
 }
 

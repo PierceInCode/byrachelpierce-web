@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { paintingRedirectRules, redirectRules } from '../../next.config';
+import { categoryRedirectRules, paintingRedirectRules, redirectRules } from '../../next.config';
 import nextConfig from '../../next.config';
 import { SHOP_URL } from '@/lib/constants';
 import paintingRedirects from '@/lib/redirects/painting-redirects.json';
@@ -31,12 +31,12 @@ const EXPECTED_INTERNAL: Array<[string, string]> = [
   ['/copy-of-2019-2', '/collection/birds-wildlife'],
   ['/copy-of-2019-3', '/collection/birds-wildlife'],
   ['/copy-of-2019-4', '/collection/sea-life'],
-  ['/copy-of-2019-5', '/collection/florals'],
+  ['/copy-of-2019-5', '/collection/flora'],
   ['/copy-of-2019-6', '/collection'],
   ['/copy-of-2019-7', '/collection/sea-life'],
   ['/copy-of-2019-8', '/collection/mermaids-whimsy'],
   ['/copy-of-2019-9', '/collection/sea-life'],
-  ['/copy-of-2019-10', '/collection/palm-trees'],
+  ['/copy-of-2019-10', '/collection/flora'],
   ['/copy-of-2019-11', '/collection/sea-life'],
   ['/copy-of-2019-12', '/collection/sea-life'],
   ['/copy-of-2019-13', '/collection/sea-life'],
@@ -121,7 +121,14 @@ describe('Wix → new-site redirect map (M1 item 3)', () => {
   it('returns the same rules from the async redirects() config hook', async () => {
     expect(nextConfig.redirects).toBeTypeOf('function');
     const rules = await nextConfig.redirects!();
-    expect(rules).toEqual([...redirectRules, ...paintingRedirectRules]);
+    expect(rules).toEqual([...redirectRules, ...categoryRedirectRules, ...paintingRedirectRules]);
+  });
+
+  it('sends the merged category pages to Flora, permanently', () => {
+    expect(categoryRedirectRules).toEqual([
+      { source: '/collection/florals', destination: '/collection/flora', permanent: true },
+      { source: '/collection/palm-trees', destination: '/collection/flora', permanent: true },
+    ]);
   });
 });
 

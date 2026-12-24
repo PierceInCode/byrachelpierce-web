@@ -4,6 +4,8 @@ _Milquetoast's ledger — the single source of truth for "where are we", committ
 
 ## Current state
 
+**2026-12-23, late — BRP-56 built.** Operator direction after seeing the preview: Florals and Palm Trees merged into one Flora category (78 paintings, eight categories now), plant tags as filters inside it; old addresses forward to Flora; each category has an operator-chosen cover painting (D37). Check 389 tests, build clean, e2e 196 passed; two browser tests (`a11y` on sea-life, `image-budget` collection grid) timed out once each on first runs for both the builder and the verifier and passed on rerun — an intermittent `networkidle` wait, cause not found, watch CI. Operator also said the shop is moving from Wix to Lightspeed and Wix links matter less; what exactly moves is an open question (affects BRP-41, 42, 45).
+
 **2026-12-23, late — BRP-29 built.** Collection landing and nine category pages rebuilt in the shared look; availability labels now follow the catalogue's wording and show nothing when unknown; Products Available tags hidden from filters; search labelled; wrong-case category is a 404; browser tests gained a second server with a larger catalogue. Check 386 tests, build clean, e2e 192 passed on desktop and Pixel 7, run twice (builder and verifier). See D36. BRP-19 workbook delivered to the operator (`docs/intake/`, renamed by him to `mural_info.xlsx`), uncommitted until he has handed it to Rachel.
 
 **2026-12-23, late — BRP-55.** The murals map background had broken on the preview (CARTO's free tiles now demand a key). Switched to OpenStreetMap's own tiles; checks pass; verified locally; pushed. See D35.
@@ -55,6 +57,7 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 - 2026-12-23 — BRP-15 released: live database and image host on clean addresses. Closed.
 - 2026-12-23 — BRP-55: murals map moved to OpenStreetMap tiles after CARTO began requiring a key.
 - 2026-12-23 — BRP-29: collection and category pages rebuilt in the shared look (D36).
+- 2026-12-23 — BRP-56: Florals and Palm Trees merged into Flora; chosen category covers (D37).
 - 2026-12-23 — BRP-15: title-based addresses, redirect table, image renames (D34).
 - 2026-12-23 — Live database loaded by the operator (496 paintings); images uploaded; preview rebuilt. BRP-47, BRP-48 closed.
 - 2026-12-23 — apply-migration tool; 0004 on production; import --prod mode; starred-note exclusion (496 paintings); hashed collage image; D32, D33.

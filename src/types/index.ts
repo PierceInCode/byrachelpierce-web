@@ -36,9 +36,8 @@ export type ArtworkCategory =
   | 'beach-coastal'
   | 'sea-life'
   | 'birds-wildlife'
-  | 'florals'
+  | 'flora'
   | 'abstracts'
-  | 'palm-trees'
   | 'mermaids-whimsy'
   | 'watercolors'
   | 'line-art';

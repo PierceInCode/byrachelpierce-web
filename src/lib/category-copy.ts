@@ -15,10 +15,10 @@ export const CATEGORY_INTROS: Record<(typeof COLLECTION_CATEGORIES)[number]['slu
     'Paintings of sea turtles, dolphins, manatees and the other creatures of the Gulf, by Rachel Pierce.',
   'birds-wildlife':
     'Paintings of birds, from pelicans to flamingos, and of other animals wild and tame, by Rachel Pierce.',
-  florals: 'Paintings of flowers and other plants, by Rachel Pierce.',
+  flora:
+    'Paintings of palms, hibiscus, plumeria, mangroves and the other plants of the islands, by Rachel Pierce.',
   abstracts:
     'Abstract paintings by Rachel Pierce, where color and movement come before the subject.',
-  'palm-trees': 'Paintings with palm trees in them, by Rachel Pierce.',
   'mermaids-whimsy':
     'Mermaids, lighthouses, beach umbrellas and other playful subjects, painted by Rachel Pierce.',
   watercolors: 'Paintings in watercolor, by Rachel Pierce.',

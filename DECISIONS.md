@@ -475,3 +475,15 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 7. **Browser tests** run against two servers: the usual one on port 3100 and a second on 3101 serving the same build over four copies of the fixture catalogue (`SEED_COPIES=4`, `e2e-large.db`, gitignored), because 20 paintings never fill a page of 24 and the fixture has no Products Available tag. Playwright starts both; CI needs no new step.
 
 **Open.** Category covers on the landing page are the first painting by title, so Florals and Palm Trees share one and so do Beach & Coastal and Watercolors; choosing covers is a content decision for BRP-27. "Commission a custom piece" on these pages still goes to `/contact` while the menu's Commissions goes to `/custom`; BRP-32 settles which.
+
+## D37 — Florals and Palm Trees merged into Flora; interim category covers (2026-12-23)
+
+**Context.** Jira BRP-56. The operator, reviewing the rebuilt collection page on the preview, found Florals, Palm Trees and the filter panel's "Flora" group confusing (ten paintings sat in both categories and the same bobcat-among-sea-grapes painting was both covers) and directed: "It should be Flora, not Florals and Palm Trees, and both should be in there as a sub-category." He also said, of the forwarding of the old addresses: "We are going to be moving from Wix to Lightspeed, so don't worry too much about the Wix links landing correctly." What exactly moves to Lightspeed (the shop only, or the whole web address) is an open question put to him the same evening; Phase 4's forwarding pass, subject pages and address checker (BRP-41, 42, 45) depend on the answer. Built by a Sonnet sub-agent, verified by another.
+
+**Decisions.**
+
+1. **One category, "Flora" (`/collection/flora`)**, holding everything in the Flora tag category, palms included. Eight categories in all. `/collection/florals`, `/collection/palm-trees` and the two old Wix addresses redirect there permanently.
+2. **Covers are chosen by the operator** (`CATEGORY_COVERS`), interim until Rachel's photos (BRP-27). A missing painting falls back to the category's first by title.
+3. **Sub-categories are filters, not pages.** Palm trees, hibiscus, plumeria and the other plant tags appear in the filter panel on the Flora page, which is what the operator asked for; the old palm-trees Wix address forwards to plain Flora rather than a pre-filtered view, per his direction above.
+
+**Consequence.** The eight-category grid leaves one empty slot in its last row on wide screens; the Watercolors cover's square crop pushes the shell to the left edge. Both are cover and layout polish for BRP-27.

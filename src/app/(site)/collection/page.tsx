@@ -25,7 +25,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Collection',
   description:
-    'Browse the art of Rachel Pierce by subject: Beach & Coastal, Sea Life, Birds & Wildlife, Florals and more.',
+    'Browse the art of Rachel Pierce by subject: Beach & Coastal, Sea Life, Birds & Wildlife, Flora and more.',
 };
 
 export default async function CollectionPage({

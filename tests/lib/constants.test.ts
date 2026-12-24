@@ -32,7 +32,7 @@ const KNOWN_GOOD_TAG_NAMES = [
   'Church',
   'Truck',
   'Bikes',
-  // florals exclusion
+  // a Flora tag the gathering test expects
   'Palm trees',
   // a few members of the category-driven rules, so the gathering test has rows
   'Sea turtles',
@@ -127,16 +127,14 @@ describe('CATEGORY_TAG_MAP integrity', () => {
     }
   });
 
-  it('sea life, birds and wildlife, and florals follow whole tag categories, so new tags count automatically', () => {
+  it('sea life, birds and wildlife, and flora follow whole tag categories, so new tags count automatically', () => {
     expect(CATEGORY_TAG_MAP['sea-life'].tagCategories).toEqual([
       'Sea Life - Animals',
       'Sea Life - Fish',
       'Sea Life - Elements',
     ]);
     expect(CATEGORY_TAG_MAP['birds-wildlife'].tagCategories).toEqual(['Birds', 'Wildlife / Other']);
-    expect(CATEGORY_TAG_MAP.florals.tagCategories).toEqual(['Flora']);
-    expect(CATEGORY_TAG_MAP.florals.excludeTags).toEqual(['Palm trees']);
-    expect(CATEGORY_TAG_MAP.florals.tags).toBeUndefined();
+    expect(CATEGORY_TAG_MAP.flora).toEqual({ tagCategories: ['Flora'] });
   });
 
   it('a rule gathers its named tags plus whole categories and drops its exclusions', async () => {
@@ -150,13 +148,12 @@ describe('CATEGORY_TAG_MAP integrity', () => {
     );
     client.close();
 
-    const florals = (await getTagIdsForRule(CATEGORY_TAG_MAP.florals)).sort((a, b) => a - b);
-    expect(florals).toEqual(
-      [byName.get('Lily')!, byName.get('Other plants')!, byName.get('Tropical flowers')!].sort(
-        (a, b) => a - b,
-      ),
+    const flora = (await getTagIdsForRule(CATEGORY_TAG_MAP.flora)).sort((a, b) => a - b);
+    expect(flora).toEqual(
+      ['Lily', 'Other plants', 'Tropical flowers', 'Palm trees']
+        .map((name) => byName.get(name)!)
+        .sort((a, b) => a - b),
     );
-    expect(florals).not.toContain(byName.get('Palm trees'));
 
     const birds = await getTagIdsForRule(CATEGORY_TAG_MAP['birds-wildlife']);
     expect(birds).toContain(byName.get('Blue Heron'));

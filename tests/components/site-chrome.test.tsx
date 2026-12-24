@@ -35,7 +35,7 @@ describe('site chrome', () => {
       'Contact',
       'Shop',
     ]);
-    expect(categories).toHaveLength(10);
+    expect(categories).toHaveLength(9);
   });
 
   it('builds the header, the mobile menu and the footer from NAV_ITEMS', () => {
@@ -69,10 +69,10 @@ describe('site chrome', () => {
   });
 
   it('marks the Collection button on a category page, and the category in the menu', () => {
-    pathname = '/collection/florals';
+    pathname = '/collection/flora';
     render(<Header />);
     expect(menuButton().getAttribute('aria-current')).toBe('true');
-    expect(bar().querySelector('[aria-current="page"]')?.textContent).toBe('Florals');
+    expect(bar().querySelector('[aria-current="page"]')?.textContent).toBe('Flora');
   });
 
   it('opens and closes the Collection menu from its button', () => {
@@ -94,7 +94,7 @@ describe('site chrome', () => {
   it('closes the Collection menu on Escape and returns focus to its button', () => {
     render(<Header />);
     fireEvent.click(menuButton());
-    const link = within(bar()).getByRole('link', { name: 'Florals' });
+    const link = within(bar()).getByRole('link', { name: 'Flora' });
     link.focus();
     fireEvent.keyDown(link, { key: 'Escape' });
     expect(menuButton().getAttribute('aria-expanded')).toBe('false');
@@ -104,7 +104,7 @@ describe('site chrome', () => {
   it('closes the Collection menu when focus leaves it', () => {
     render(<Header />);
     fireEvent.click(menuButton());
-    const inside = within(bar()).getByRole('link', { name: 'Florals' });
+    const inside = within(bar()).getByRole('link', { name: 'Flora' });
     const outside = within(bar()).getByRole('link', { name: 'Murals' });
     fireEvent.blur(menuButton(), { relatedTarget: inside });
     expect(menuButton().getAttribute('aria-expanded')).toBe('true');

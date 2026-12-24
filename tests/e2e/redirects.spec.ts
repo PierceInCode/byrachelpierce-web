@@ -30,12 +30,12 @@ const INTERNAL: Array<[string, string]> = [
   ['/copy-of-2019-2', '/collection/birds-wildlife'],
   ['/copy-of-2019-3', '/collection/birds-wildlife'],
   ['/copy-of-2019-4', '/collection/sea-life'],
-  ['/copy-of-2019-5', '/collection/florals'],
+  ['/copy-of-2019-5', '/collection/flora'],
   ['/copy-of-2019-6', '/collection'],
   ['/copy-of-2019-7', '/collection/sea-life'],
   ['/copy-of-2019-8', '/collection/mermaids-whimsy'],
   ['/copy-of-2019-9', '/collection/sea-life'],
-  ['/copy-of-2019-10', '/collection/palm-trees'],
+  ['/copy-of-2019-10', '/collection/flora'],
   ['/copy-of-2019-11', '/collection/sea-life'],
   ['/copy-of-2019-12', '/collection/sea-life'],
   ['/copy-of-2019-13', '/collection/sea-life'],
@@ -53,6 +53,12 @@ const INTERNAL: Array<[string, string]> = [
 
 // External Wix source → Lightspeed store (absolute URL destination).
 const EXTERNAL = ['/shop', '/online-store', '/items', '/jewelry'];
+
+// Category pages merged into Flora (BRP-56).
+const MERGED_CATEGORIES: Array<[string, string]> = [
+  ['/collection/florals', '/collection/flora'],
+  ['/collection/palm-trees', '/collection/flora'],
+];
 
 // Representative wildcard samples (/blog/:path* and /post/:slug* → /press).
 const WILDCARD_SAMPLES: Array<[string, string]> = [
@@ -90,6 +96,15 @@ test.describe('old painting addresses (BRP-15)', () => {
 test.describe('Wix → new-site 308 redirects (M1 item 3)', () => {
   for (const [source, destination] of INTERNAL) {
     test(`308 ${source} → ${destination}`, async ({ request }) => {
+      const res = await request.get(source, { maxRedirects: 0 });
+      expect(res.status()).toBe(308);
+      const location = res.headers()['location'];
+      expect(new URL(location, 'http://localhost').pathname).toBe(destination);
+    });
+  }
+
+  for (const [source, destination] of MERGED_CATEGORIES) {
+    test(`308 (merged category) ${source} → ${destination}`, async ({ request }) => {
       const res = await request.get(source, { maxRedirects: 0 });
       expect(res.status()).toBe(308);
       const location = res.headers()['location'];

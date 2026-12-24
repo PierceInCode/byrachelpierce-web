@@ -90,7 +90,7 @@ test.describe('collection browse/filter/paginate/search', () => {
     // against this fixture. What IS true and worth verifying: requesting
     // page 2 doesn't silently 500 or render an empty grid with no
     // explanation — it renders the same "page doesn't exist" pattern as
-    // empty-states.spec.ts's palm-trees case.
+    // empty-states.spec.ts's flora case.
     await page.goto('/collection/sea-life');
     const page1Count = await page.locator('[data-testid="artwork-card"]').count();
     expect(page1Count).toBe(8);

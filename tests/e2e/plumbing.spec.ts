@@ -33,7 +33,7 @@ test.describe('404 page', () => {
         'href',
         '/collection',
       );
-      await expect(main.locator('a[href^="/collection/"]')).toHaveCount(9);
+      await expect(main.locator('a[href^="/collection/"]')).toHaveCount(8);
     });
 
     // No browser here: this is what a visitor without JavaScript, or a crawler, gets.

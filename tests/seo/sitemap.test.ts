@@ -45,11 +45,11 @@ describe('sitemap', () => {
   it('includes every collection category page', async () => {
     const entries = await sitemap();
     const urls = entries.map((e) => e.url);
-    // 9 marketing categories (constants COLLECTION_CATEGORIES)
+    // 8 marketing categories (constants COLLECTION_CATEGORIES)
     const categoryUrls = urls.filter(
       (u) => u.startsWith(`${BASE}/collection/`) && !u.includes('/painting/'),
     );
-    expect(categoryUrls.length).toBe(9);
+    expect(categoryUrls.length).toBe(8);
   });
 
   it('enumerates exactly the 20 fixture painting pages, shaped /collection/painting/<slug>', async () => {

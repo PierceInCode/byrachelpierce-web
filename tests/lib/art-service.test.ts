@@ -3,7 +3,7 @@ import { createClient } from '@libsql/client';
 import { setupTestDb } from '../helpers/db';
 import { seedCatalog } from '../helpers/seed-catalog';
 import catalogFixture from '../fixtures/catalog.json';
-import { COLLECTION_CATEGORIES } from '@/lib/constants';
+import { CATEGORY_COVERS, COLLECTION_CATEGORIES } from '@/lib/constants';
 
 let artService: typeof import('@/lib/art-service');
 
@@ -148,11 +148,11 @@ describe('searchPaintings within a category', () => {
     const beach = Object.values(tagsByCategory)
       .flat()
       .find((t) => t.name === 'Beach / shore')!;
-    const beachPalms = await artService.searchPaintings('', {
+    const beachPlants = await artService.searchPaintings('', {
       tagIds: [beach.id],
-      category: 'palm-trees',
+      category: 'flora',
     });
-    expect(slugs(beachPalms)).toEqual(['beach-palms-2']);
+    expect(slugs(beachPlants)).toEqual(['beach-palms-2']);
   });
 
   it('matches getPaintingsByCategory when only the category is given', async () => {
@@ -275,14 +275,53 @@ describe('getCategoryCards', () => {
     expect(watercolors?.count).toBe(6);
   });
 
-  it('agrees with getPaintingsByCategory on every count and first painting', async () => {
+  it('agrees with getPaintingsByCategory on every count, and on the cover when none is chosen', async () => {
     const expected = [];
     for (const { label, slug } of COLLECTION_CATEGORIES) {
       const { total, paintings } = await artService.getPaintingsByCategory(slug, { limit: 1 });
-      expected.push({ label, slug, count: total, thumbPath: paintings[0]?.thumbPath ?? null });
+      const chosen = await artService.getPaintingBySlug(CATEGORY_COVERS[slug]!);
+      const thumbPath = (chosen ?? paintings[0])?.thumbPath ?? null;
+      expected.push({ label, slug, count: total, thumbPath });
     }
 
     expect(await artService.getCategoryCards()).toEqual(expected);
+  });
+
+  // The fixture holds only one of the chosen paintings (sea life's, which is also
+  // first by title), so these tests give and take away a cover slug by renaming.
+  async function withSlug(from: string, to: string, check: () => Promise<void>) {
+    const client = createClient({ url: process.env.TURSO_DATABASE_URL! });
+    const rename = (a: string, b: string) =>
+      client.execute({ sql: 'UPDATE paintings SET slug = ? WHERE slug = ?', args: [b, a] });
+    try {
+      await rename(from, to);
+      await check();
+    } finally {
+      await rename(to, from);
+      client.close();
+    }
+  }
+
+  const coverOf = async (slug: string) =>
+    (await artService.getCategoryCards()).find((c) => c.slug === slug)?.thumbPath;
+
+  it('uses the chosen cover painting when it is in the database', async () => {
+    const { paintings } = await artService.getPaintingsByCategory('watercolors');
+    const [first, second] = paintings;
+    expect(second.thumbPath).not.toBe(first.thumbPath);
+    expect(await coverOf('watercolors')).toBe(first.thumbPath);
+
+    await withSlug(second.slug, CATEGORY_COVERS.watercolors!, async () => {
+      expect(await coverOf('watercolors')).toBe(second.thumbPath);
+    });
+  });
+
+  it('falls back to the first painting by title when the chosen one is missing', async () => {
+    const { paintings } = await artService.getPaintingsByCategory('sea-life', { limit: 1 });
+
+    await withSlug(CATEGORY_COVERS['sea-life']!, 'renamed-for-test', async () => {
+      expect(await coverOf('sea-life')).toBe(paintings[0].thumbPath);
+    });
   });
 
   it('takes a handful of queries, not several per category', async () => {

@@ -66,13 +66,31 @@ export const COLLECTION_CATEGORIES = [
   { label: 'Beach & Coastal', slug: 'beach-coastal' },
   { label: 'Sea Life', slug: 'sea-life' },
   { label: 'Birds & Wildlife', slug: 'birds-wildlife' },
-  { label: 'Florals', slug: 'florals' },
+  { label: 'Flora', slug: 'flora' },
   { label: 'Abstracts', slug: 'abstracts' },
-  { label: 'Palm Trees', slug: 'palm-trees' },
   { label: 'Mermaids & Whimsy', slug: 'mermaids-whimsy' },
   { label: 'Watercolors', slug: 'watercolors' },
   { label: 'Line Art', slug: 'line-art' },
 ] as const;
+
+export type CategorySlug = (typeof COLLECTION_CATEGORIES)[number]['slug'];
+
+/**
+ * The painting (by slug) shown as each category's cover on the collection page.
+ * Interim choices made by the operator on 2026-12-23, to be replaced from
+ * Rachel's photos (Jira BRP-27). If a painting is not in the database, the
+ * category falls back to its first painting by title.
+ */
+export const CATEGORY_COVERS: Partial<Record<CategorySlug, string>> = {
+  'beach-coastal': 'sunset-boat',
+  'sea-life': 'a-colorful-crowd',
+  'birds-wildlife': 'brown-pelican-on-the-beach',
+  flora: 'florida-flowers',
+  abstracts: 'awash-in-blue-abstract',
+  'mermaids-whimsy': 'three-mermaid-sisters',
+  watercolors: 'a-gift-from-the-sea-junonia',
+  'line-art': 'hello-sea-turtle',
+};
 
 // ── Art Collection ──────────────────────────────────────────────────────────
 
@@ -138,15 +156,11 @@ export const CATEGORY_TAG_MAP: Record<string, CategoryRule> = {
       'Bikes',
     ],
   },
-  florals: {
+  flora: {
     tagCategories: ['Flora'],
-    excludeTags: ['Palm trees'],
   },
   abstracts: {
     formatType: 'Abstract',
-  },
-  'palm-trees': {
-    tags: ['Palm trees'],
   },
   'mermaids-whimsy': {
     tags: ['Mermaids', 'Beach umbrellas / chairs', 'Lighthouses', 'Dragon'],

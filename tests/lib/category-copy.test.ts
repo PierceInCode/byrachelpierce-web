@@ -3,8 +3,8 @@ import { CATEGORY_INTROS } from '@/lib/category-copy';
 import { COLLECTION_CATEGORIES } from '@/lib/constants';
 
 describe('CATEGORY_INTROS', () => {
-  it('has an introduction for each of the nine categories and no others', () => {
-    expect(COLLECTION_CATEGORIES).toHaveLength(9);
+  it('has an introduction for each of the eight categories and no others', () => {
+    expect(COLLECTION_CATEGORIES).toHaveLength(8);
     expect(Object.keys(CATEGORY_INTROS).sort()).toEqual(
       COLLECTION_CATEGORIES.map((c) => c.slug).sort(),
     );

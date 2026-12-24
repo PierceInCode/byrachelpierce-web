@@ -33,12 +33,12 @@ export const redirectRules = [
   { source: '/copy-of-2019-2', destination: '/collection/birds-wildlife', permanent: true },
   { source: '/copy-of-2019-3', destination: '/collection/birds-wildlife', permanent: true },
   { source: '/copy-of-2019-4', destination: '/collection/sea-life', permanent: true },
-  { source: '/copy-of-2019-5', destination: '/collection/florals', permanent: true },
+  { source: '/copy-of-2019-5', destination: '/collection/flora', permanent: true },
   { source: '/copy-of-2019-6', destination: '/collection', permanent: true },
   { source: '/copy-of-2019-7', destination: '/collection/sea-life', permanent: true },
   { source: '/copy-of-2019-8', destination: '/collection/mermaids-whimsy', permanent: true },
   { source: '/copy-of-2019-9', destination: '/collection/sea-life', permanent: true },
-  { source: '/copy-of-2019-10', destination: '/collection/palm-trees', permanent: true },
+  { source: '/copy-of-2019-10', destination: '/collection/flora', permanent: true },
   { source: '/copy-of-2019-11', destination: '/collection/sea-life', permanent: true },
   { source: '/copy-of-2019-12', destination: '/collection/sea-life', permanent: true },
   { source: '/copy-of-2019-13', destination: '/collection/sea-life', permanent: true },
@@ -62,6 +62,12 @@ export const redirectRules = [
   { source: '/online-store', destination: SHOP_URL, permanent: true },
   { source: '/items', destination: SHOP_URL, permanent: true },
   { source: '/jewelry', destination: SHOP_URL, permanent: true },
+] as const;
+
+/** Category pages that were merged into another one: Florals and Palm Trees are now Flora. */
+export const categoryRedirectRules = [
+  { source: '/collection/florals', destination: '/collection/flora', permanent: true },
+  { source: '/collection/palm-trees', destination: '/collection/flora', permanent: true },
 ] as const;
 
 /**
@@ -141,9 +147,9 @@ const nextConfig: NextConfig = {
   // corner, exactly where the dev-tools badge sits; it covers the panel's links
   // on a phone-sized screen, so it is switched off. Build errors still show.
   devIndicators: false,
-  // 308 redirects: the Wix map (M1 item 3) and the old painting addresses, both above.
+  // 308 redirects: the Wix map (M1 item 3), merged categories and old painting addresses, above.
   async redirects() {
-    return [...redirectRules, ...paintingRedirectRules];
+    return [...redirectRules, ...categoryRedirectRules, ...paintingRedirectRules];
   },
   async rewrites() {
     return [unknownCategoryRewrite];
