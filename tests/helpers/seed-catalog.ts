@@ -40,6 +40,53 @@ export interface CatalogFixture {
 }
 
 /**
+ * The fixture several times over, for what twenty paintings cannot show: a
+ * category longer than one page, every availability value, and the gallery's
+ * internal "Products Available" tags. Copies reuse the original's image files.
+ */
+export function enlargeCatalog(data: CatalogFixture, copies: number): CatalogFixture {
+  const availabilities = [
+    'Available - original for sale',
+    'Sold - prints available',
+    'Sold - no prints',
+    null,
+  ];
+  const productTag = { id: 9001, category_id: 9001, name: 'Tote bags', sort_order: 0 };
+  const numbers = Array.from({ length: copies }, (_, i) => i + 1);
+  const copyId = (id: number, n: number) => id + n * 100_000;
+
+  const paintings = numbers.flatMap((n) =>
+    data.paintings.map((p, i) => ({
+      ...p,
+      sourceId: copyId(p.sourceId, n),
+      title: `${p.title} ${n}`,
+      slug: `${p.slug}-copy-${n}`,
+      availability: availabilities[(i + n) % availabilities.length],
+    })),
+  );
+
+  return {
+    paintings,
+    tagCategories: [
+      ...data.tagCategories,
+      { id: productTag.category_id, name: 'Products Available', sort_order: 99 },
+    ],
+    tags: [...data.tags, productTag],
+    paintingTags: [
+      ...numbers.flatMap((n) =>
+        data.paintingTags.map((pt) => ({ ...pt, paintingId: copyId(pt.paintingId, n) })),
+      ),
+      ...paintings.map((p) => ({
+        paintingId: p.sourceId,
+        tagId: productTag.id,
+        source: null,
+        confidence: null,
+      })),
+    ],
+  };
+}
+
+/**
  * Loads a CatalogFixture into an already-migrated libSQL client.
  * Shared by tests (per-test-file file DBs) and scripts/seed-ci.ts
  * (ci.db) so both build the same rows from the same fixture the same way.

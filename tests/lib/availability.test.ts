@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getAvailabilityDisplay } from '@/lib/availability';
+import { SHOP_URL } from '@/lib/constants';
 
 describe('getAvailabilityDisplay', () => {
   it('returns null for null/empty availability', () => {
@@ -24,10 +25,22 @@ describe('getAvailabilityDisplay', () => {
     expect(result?.cta).toEqual({ label: 'Commission a similar piece', href: '/custom' });
   });
 
-  it('passes anything else through verbatim with no cross-sell', () => {
-    const result = getAvailabilityDisplay('Sold - prints available');
-    expect(result?.variant).toBe('literal');
-    expect(result?.label).toBe('Sold - prints available');
-    expect(result?.cta).toBeNull();
+  it.each([
+    ['Available - original for sale', 'available', 'Original available', SHOP_URL],
+    ['Sold - prints available', 'sold', 'Sold · prints available', '/custom'],
+    ['Sold - no prints', 'sold', 'Sold', '/custom'],
+  ])('shows the catalogue value "%s" as %s: "%s"', (raw, variant, label, href) => {
+    for (const value of [raw, raw.toUpperCase(), ` ${raw} `]) {
+      const result = getAvailabilityDisplay(value);
+      expect(result?.variant).toBe(variant);
+      expect(result?.label).toBe(label);
+      expect(result?.cta.href).toBe(href);
+    }
+  });
+
+  it('makes no claim for a value it does not know', () => {
+    for (const raw of ['Unknown', 'On hold', 'Available soon', 'Not sold', 'Sold - prints']) {
+      expect(getAvailabilityDisplay(raw), raw).toBeNull();
+    }
   });
 });

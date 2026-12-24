@@ -3,6 +3,295 @@
  * from the tokens in globals.css, which also sets the focus ring.
  */
 
+/* ── Page frame ── */
+.collection {
+  max-width: 1500px;
+  padding: 28px var(--gutter) 72px;
+}
+.collection h1 {
+  font-size: clamp(2.6rem, 1.9rem + 3.2vw, 4.5rem);
+}
+.collection-intro {
+  max-width: 46ch;
+  margin-top: 14px;
+  font-size: 1.125rem;
+  text-wrap: pretty;
+}
+.collection-count {
+  margin-top: 10px;
+  color: var(--color-mute);
+}
+.collection-breadcrumb ol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--color-mute);
+  font-size: 14px;
+}
+.collection-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.collection-breadcrumb a:hover,
+.collection-breadcrumb [aria-current] {
+  color: var(--color-ink);
+}
+.collection-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.collection-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* ── Landing page: nine subjects ── */
+.subject-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 16px;
+  margin-top: 32px;
+}
+.subject-image {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+.subject-image img {
+  object-fit: cover;
+}
+.subject-grid h2 {
+  margin-top: 12px;
+  font-size: 1.35rem;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.subject-grid a:hover h2,
+.art-card:hover .art-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* ── Painting grid ── */
+.art-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 16px;
+}
+.art-card {
+  display: block;
+}
+/* Paintings are shown whole, never cropped, and stand on the line their
+   captions hang from, so a row reads straight whatever its shapes. */
+.art-frame {
+  position: relative;
+  aspect-ratio: 1;
+}
+.art-frame img {
+  object-fit: contain;
+  object-position: left bottom;
+}
+.art-blank {
+  height: 100%;
+  border: 1px solid var(--color-rule);
+}
+.art-title {
+  margin-top: 12px;
+  font-size: 1.15rem;
+  overflow-wrap: break-word;
+}
+.art-line {
+  margin-top: 4px;
+  color: var(--color-mute);
+  font-size: 13px;
+}
+.art-line[data-availability='available'] {
+  color: var(--color-ink);
+}
+.art-line[data-availability='available']::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--color-coral-bright);
+  vertical-align: 1px;
+}
+
+/* ── Search ── */
+.collection-search {
+  position: relative;
+  max-width: 420px;
+  margin-top: 28px;
+}
+.collection-search input[type='search'] {
+  width: 100%;
+  min-height: 44px;
+  padding-right: 44px;
+}
+.collection-search input::placeholder {
+  color: var(--color-mute);
+  opacity: 1;
+}
+.collection-search button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--color-ink);
+}
+.collection-search svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ── Active filters ── */
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.active-filters .collection-link {
+  margin-left: 6px;
+}
+.active-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+}
+.active-filter:hover {
+  border-color: var(--color-ink);
+}
+
+/* ── Filters and results ── */
+.collection-body {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  margin-top: 20px;
+}
+.collection-results {
+  flex: 1;
+  min-width: 0;
+}
+.filter-toggle,
+.filter-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  font-weight: 500;
+  text-align: left;
+}
+.filter-toggle {
+  border-bottom: 1px solid var(--color-rule);
+}
+.filter-toggle::after,
+summary.filter-name::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.filter-toggle[aria-expanded='true']::after,
+.filter-group[open] > .filter-name::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.filter-sidebar:not([data-open]) {
+  display: none;
+}
+.filter-group {
+  border-bottom: 1px solid var(--color-rule);
+}
+.filter-group > :last-child {
+  margin-bottom: 12px;
+}
+.filter-group:not([open]) > .filter-name {
+  margin-bottom: 0;
+}
+summary.filter-name {
+  cursor: pointer;
+  list-style: none;
+}
+summary.filter-name::-webkit-details-marker {
+  display: none;
+}
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--color-mute);
+  cursor: pointer;
+}
+.filter-option:is(:hover, :has(:checked)) {
+  color: var(--color-ink);
+}
+.filter-option input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-ink);
+}
+
+/* ── Nothing to show ── */
+.collection-empty {
+  padding: 24px 0 48px;
+}
+.collection-empty-heading {
+  font: 300 1.9rem/1.1 var(--font-display);
+  letter-spacing: -0.022em;
+}
+.collection-empty-body {
+  max-width: 44ch;
+  margin: 10px 0 8px;
+  color: var(--color-mute);
+}
+
+/* ── The way on, under a category ── */
+.collection-more {
+  margin-top: 64px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-rule);
+}
+.collection-more h2 {
+  max-width: 24ch;
+  font-size: 1.9rem;
+}
+.collection-more-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-top: 10px;
+}
+
 /* ── Pagination ── */
 .pagination {
   display: flex;
@@ -42,4 +331,49 @@
 }
 .pagination-link[aria-disabled] {
   opacity: 0.45;
+}
+
+/* The images ask for 45vw, 30vw and 220px files; the columns keep to those widths. */
+@media (min-width: 641px) {
+  .art-grid,
+  .subject-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 44px 28px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .collection {
+    padding: 40px var(--gutter) 104px;
+  }
+  .art-grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+  .collection-landing {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 780px);
+    gap: 48px;
+    padding-top: 64px;
+  }
+  .collection-landing .subject-grid {
+    margin-top: 0;
+  }
+  .collection-body {
+    flex-direction: row;
+    gap: 48px;
+    margin-top: 32px;
+  }
+  .filters {
+    flex: 0 0 220px;
+  }
+  .filter-toggle {
+    display: none;
+  }
+  .filter-sidebar:not([data-open]) {
+    display: block;
+  }
+  .filter-option {
+    min-height: 32px;
+    font-size: 15px;
+  }
 }

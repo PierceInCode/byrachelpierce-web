@@ -79,6 +79,14 @@ export const COLLECTION_CATEGORIES = [
 export const PAGE_SIZE = 24;
 
 /**
+ * Tag categories the filter panel never offers. "Products Available" is the
+ * gallery's own merchandising data (which products carry a design), not
+ * something a visitor browses by. A link that already filters by such a tag
+ * still works.
+ */
+export const HIDDEN_FILTER_TAG_CATEGORIES: readonly string[] = ['Products Available'];
+
+/**
  * Maps each marketing category slug to the database filters that define it.
  * A painting belongs to a category when ANY of these match:
  * - `tags`: it carries one of these tag names

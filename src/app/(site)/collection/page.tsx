@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Suspense } from 'react';
 import { getCategoryCards, getAllPaintings, searchPaintings } from '@/lib/art-service';
 import { artUrl } from '@/lib/art-url';
 import { PAGE_SIZE } from '@/lib/constants';
@@ -9,6 +8,7 @@ import { ArtworkGrid } from '@/components/collection/ArtworkGrid';
 import { SearchBar } from '@/components/collection/SearchBar';
 import { Pagination } from '@/components/collection/Pagination';
 import type { CategoryCardData } from '@/types';
+import '@/components/collection/collection.css';
 
 // ── Rendering mode ──────────────────────────────────────────────────
 // This page reads searchParams (view/q/page) to switch between the
@@ -18,10 +18,14 @@ import type { CategoryCardData } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
+// The search box, filters and paging read the address with useSearchParams and
+// deliberately have no <Suspense> around them: React would send them in a hidden
+// block that only JavaScript reveals. Next needs one on static pages only.
+
 export const metadata: Metadata = {
   title: 'Collection',
   description:
-    'Browse original paintings and prints by Rachel Pierce — Beach & Coastal, Sea Life, Birds & Wildlife, Florals, and more. Gallery on Sanibel Island, Florida.',
+    'Browse the art of Rachel Pierce by subject: Beach & Coastal, Sea Life, Birds & Wildlife, Florals and more.',
 };
 
 export default async function CollectionPage({
@@ -59,195 +63,43 @@ export default async function CollectionPage({
 
 function CategoryGridView({ categories }: { categories: CategoryCardData[] }) {
   return (
-    <>
-      {/* Hero */}
-      <section
-        style={{
-          backgroundColor: 'var(--color-teal)',
-          padding: 'clamp(3.5rem, 7vw, 6rem) 0 clamp(2.5rem, 5vw, 4.5rem)',
-        }}
-      >
-        <div className="container-site">
-          <p
-            style={{
-              fontFamily: 'var(--font-nav)',
-              fontSize: 'var(--text-xs)',
-              letterSpacing: '0.14em',
-              textTransform: 'uppercase',
-              color: 'rgba(255,255,255,0.65)',
-              marginBottom: '0.625rem',
-            }}
-          >
-            Original Art &amp; Prints
-          </p>
-          <h1
-            style={{
-              fontFamily: 'var(--font-heading)',
-              fontSize: 'var(--text-5xl)',
-              fontWeight: 700,
-              color: 'var(--color-white)',
-              lineHeight: 1.1,
-              marginBottom: '1rem',
-            }}
-          >
-            The Collection
-          </h1>
-          <p
-            style={{
-              fontFamily: 'var(--font-body)',
-              fontSize: 'var(--text-lg)',
-              color: 'rgba(255,255,255,0.85)',
-              maxWidth: '52ch',
-              lineHeight: 1.65,
-            }}
-          >
-            Browse Rachel&apos;s full body of work — original paintings, prints, and studies
-            organized by subject.
-          </p>
-        </div>
-      </section>
-
-      {/* Category Grid */}
-      <section
-        aria-labelledby="categories-heading"
-        style={{
-          backgroundColor: 'var(--color-white)',
-          padding: 'clamp(3rem, 6vw, 5rem) 0',
-        }}
-      >
-        <div className="container-site">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '1rem',
-              marginBottom: 'clamp(1.5rem, 3vw, 2.5rem)',
-            }}
-          >
-            <h2
-              id="categories-heading"
-              style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: 'var(--text-2xl)',
-                color: 'var(--color-slate-dark)',
-                margin: 0,
-              }}
-            >
-              Browse by Category
-            </h2>
-            <Link
-              href="/collection?view=all"
-              className="btn-teal"
-              style={{
-                fontFamily: 'var(--font-nav)',
-                fontSize: 'var(--text-sm)',
-                fontWeight: 600,
-                letterSpacing: '0.06em',
-                color: 'var(--color-white)',
-                backgroundColor: 'var(--color-teal)',
-                padding: '0.625rem 1.25rem',
-                borderRadius: 'var(--radius-full)',
-                textDecoration: 'none',
-                minHeight: '44px',
-                display: 'inline-flex',
-                alignItems: 'center',
-              }}
-            >
-              Browse All
-            </Link>
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-              gap: '1.25rem',
-            }}
-          >
-            {categories.map((cat) => (
-              <Link
-                key={cat.slug}
-                href={`/collection/${cat.slug}`}
-                className="card-hover"
-                style={{
-                  display: 'block',
-                  borderRadius: 'var(--radius-xl)',
-                  overflow: 'hidden',
-                  textDecoration: 'none',
-                  boxShadow: 'var(--shadow-sm)',
-                  border: '1px solid var(--color-border)',
-                  transition:
-                    'box-shadow 180ms cubic-bezier(0.16,1,0.3,1), transform 180ms cubic-bezier(0.16,1,0.3,1)',
-                }}
-              >
-                <div
-                  style={{
-                    position: 'relative',
-                    height: '160px',
-                    overflow: 'hidden',
-                    backgroundColor: 'var(--color-teal-light)',
-                  }}
-                >
-                  {cat.thumbPath ? (
-                    <Image
-                      src={artUrl(cat.thumbPath)}
-                      alt=""
-                      fill
-                      loading="lazy"
-                      sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 220px"
-                      style={{ objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <div
-                      className="img-placeholder"
-                      style={{ width: '100%', height: '100%' }}
-                      aria-hidden="true"
-                    >
-                      {cat.label}
-                    </div>
-                  )}
-                </div>
-                <div
-                  style={{
-                    padding: '1rem 1.25rem',
-                    backgroundColor: 'var(--color-white)',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
-                >
-                  <h3
-                    style={{
-                      fontFamily: 'var(--font-heading)',
-                      fontSize: 'var(--text-base)',
-                      fontWeight: 600,
-                      color: 'var(--color-slate-dark)',
-                      margin: 0,
-                    }}
-                  >
-                    {cat.label}
-                  </h3>
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-nav)',
-                      fontSize: '11px',
-                      color: 'var(--color-teal)',
-                      backgroundColor: 'var(--color-teal-light)',
-                      padding: '0.15rem 0.5rem',
-                      borderRadius: 'var(--radius-full)',
-                      letterSpacing: '0.04em',
-                    }}
-                  >
-                    {cat.count}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-    </>
+    <div className="collection collection-landing">
+      <header>
+        <h1>The Collection</h1>
+        <p className="collection-intro">
+          Rachel Pierce&apos;s work, arranged by subject. Start with one, or look through
+          everything.
+        </p>
+        <Link href="/collection?view=all" className="collection-link">
+          Browse all paintings
+        </Link>
+      </header>
+      <div className="subject-grid">
+        {categories.map((cat) => (
+          <Link key={cat.slug} href={`/collection/${cat.slug}`}>
+            <div className="subject-image">
+              {cat.thumbPath ? (
+                <Image
+                  src={artUrl(cat.thumbPath)}
+                  alt=""
+                  fill
+                  loading="lazy"
+                  sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 220px"
+                />
+              ) : (
+                <div className="art-blank" aria-hidden="true" />
+              )}
+            </div>
+            <h2>{cat.label}</h2>
+            {cat.count > 0 && (
+              <p className="art-line">
+                {cat.count} painting{cat.count !== 1 ? 's' : ''}
+              </p>
+            )}
+          </Link>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -283,82 +135,38 @@ function AllPaintingsView({
         }
       : {
           heading: 'Nothing here yet.',
-          body: 'Check back soon — new work is added regularly.',
+          body: 'There are no paintings to show at the moment.',
           actionLabel: 'Back to categories',
           actionHref: '/collection',
         };
 
   return (
-    <>
-      <section
-        style={{
-          backgroundColor: 'var(--color-teal)',
-          padding: 'clamp(3.5rem, 7vw, 6rem) 0 clamp(2.5rem, 5vw, 4.5rem)',
-        }}
-      >
-        <div className="container-site">
-          <h1
-            style={{
-              fontFamily: 'var(--font-heading)',
-              fontSize: 'var(--text-5xl)',
-              fontWeight: 700,
-              color: 'var(--color-white)',
-              lineHeight: 1.1,
-              marginBottom: '1rem',
-            }}
-          >
-            All Paintings
-          </h1>
-          <p
-            style={{
-              fontFamily: 'var(--font-body)',
-              fontSize: 'var(--text-base)',
-              color: 'rgba(255,255,255,0.82)',
-              maxWidth: '52ch',
-              lineHeight: 1.65,
-            }}
-          >
-            {total} original painting{total !== 1 ? 's' : ''} and prints by Rachel Pierce.
-          </p>
-        </div>
-      </section>
-      <section
-        style={{
-          backgroundColor: 'var(--color-white)',
-          padding: 'clamp(2rem, 4vw, 3rem) 0 clamp(3rem, 6vw, 5rem)',
-        }}
-      >
-        <div className="container-site">
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '1rem',
-              marginBottom: '1.5rem',
-            }}
-          >
-            <Suspense>
-              <SearchBar />
-            </Suspense>
-            <Link
-              href="/collection"
-              style={{
-                fontFamily: 'var(--font-nav)',
-                fontSize: 'var(--text-sm)',
-                color: 'var(--color-teal)',
-                textDecoration: 'none',
-              }}
-            >
-              &larr; Browse by Category
-            </Link>
-          </div>
+    <div className="collection">
+      <nav aria-label="Breadcrumb" className="collection-breadcrumb">
+        <ol>
+          <li>
+            <Link href="/collection">Collection</Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">All paintings</li>
+        </ol>
+      </nav>
+      <h1>All paintings</h1>
+      {total > 0 && (
+        <p className="collection-count">
+          {total} painting{total !== 1 ? 's' : ''}
+        </p>
+      )}
+      <SearchBar />
+      <section aria-labelledby="artworks-heading" className="collection-body">
+        <h2 id="artworks-heading" className="sr-only">
+          Paintings
+        </h2>
+        <div className="collection-results">
           <ArtworkGrid paintings={paintings} emptyState={emptyState} />
-          <Suspense>
-            <Pagination currentPage={page} totalPages={totalPages} />
-          </Suspense>
+          <Pagination currentPage={page} totalPages={totalPages} />
         </div>
       </section>
-    </>
+    </div>
   );
 }

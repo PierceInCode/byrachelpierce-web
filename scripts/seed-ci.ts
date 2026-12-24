@@ -6,6 +6,9 @@
  * Used by CI (`TURSO_DATABASE_URL=file:./ci.db`) and locally before
  * `npm run build` to prove the SSG path without production credentials.
  *
+ * SEED_COPIES=4 loads that many copies of the subset instead, for the browser
+ * tests that need a category longer than one page (playwright.config.ts).
+ *
  * Run: npm run db:seed-ci
  */
 
@@ -13,7 +16,7 @@ import { createClient } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
 import { migrate } from 'drizzle-orm/libsql/migrator';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { seedCatalog, type CatalogFixture } from '../tests/helpers/seed-catalog';
+import { enlargeCatalog, seedCatalog, type CatalogFixture } from '../tests/helpers/seed-catalog';
 
 const dbPath = (process.env.TURSO_DATABASE_URL ?? 'file:./ci.db').replace(/^file:/, '');
 
@@ -32,7 +35,8 @@ async function main() {
   const catalogFixture: CatalogFixture = JSON.parse(
     readFileSync('./tests/fixtures/catalog.json', 'utf-8'),
   );
-  await seedCatalog(client, catalogFixture);
+  const copies = Number(process.env.SEED_COPIES ?? 0);
+  await seedCatalog(client, copies > 0 ? enlargeCatalog(catalogFixture, copies) : catalogFixture);
 
   client.close();
   console.log(`Seeded ${dbPath} from drizzle/ migrations + tests/fixtures/catalog.json`);

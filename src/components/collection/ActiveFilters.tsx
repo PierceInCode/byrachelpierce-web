@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import './collection.css';
 
 interface ActiveFiltersProps {
   mediums: string[];
@@ -19,11 +20,11 @@ export function ActiveFilters({ tagsByCategory }: ActiveFiltersProps) {
   const hasFilters = currentMedium || currentQuery || currentTags.length > 0;
   if (!hasFilters) return null;
 
-  // Resolve tag IDs to names
+  // Resolve tag IDs to names. A link can carry a tag the filters never offer.
   const allTags = Object.values(tagsByCategory).flat();
   const activeTagNames = currentTags.map((id) => {
     const tag = allTags.find((t) => String(t.id) === id);
-    return tag ? tag.name : id;
+    return tag ? tag.name : 'Other filter';
   });
 
   function removeParam(key: string, value?: string) {
@@ -46,70 +47,30 @@ export function ActiveFilters({ tagsByCategory }: ActiveFiltersProps) {
     router.push(pathname);
   }
 
-  const pillStyle: React.CSSProperties = {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.35rem',
-    fontFamily: 'var(--font-nav)',
-    fontSize: '12px',
-    color: 'var(--color-teal-dark)',
-    backgroundColor: 'var(--color-teal-light)',
-    padding: '0.3rem 0.625rem',
-    borderRadius: 'var(--radius-full)',
-    border: '1px solid rgba(54,181,205,0.25)',
-    cursor: 'pointer',
-    transition: 'all 150ms ease',
-  };
+  const pills = [
+    ...(currentQuery
+      ? [{ key: 'q', label: `“${currentQuery}”`, remove: () => removeParam('q') }]
+      : []),
+    ...(currentMedium
+      ? [{ key: 'medium', label: currentMedium, remove: () => removeParam('medium') }]
+      : []),
+    ...currentTags.map((tagId, i) => ({
+      key: `tag-${tagId}`,
+      label: activeTagNames[i],
+      remove: () => removeParam('tags', tagId),
+    })),
+  ];
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: '0.5rem',
-        marginBottom: '1.25rem',
-      }}
-    >
-      <span
-        style={{
-          fontFamily: 'var(--font-nav)',
-          fontSize: 'var(--text-xs)',
-          color: 'var(--color-slate-light)',
-          letterSpacing: '0.06em',
-        }}
-      >
-        Active filters:
-      </span>
-
-      {currentQuery && (
-        <button onClick={() => removeParam('q')} style={pillStyle}>
-          &ldquo;{currentQuery}&rdquo; &times;
-        </button>
-      )}
-
-      {currentMedium && (
-        <button onClick={() => removeParam('medium')} style={pillStyle}>
-          {currentMedium} &times;
-        </button>
-      )}
-
-      {currentTags.map((tagId, i) => (
-        <button key={tagId} onClick={() => removeParam('tags', tagId)} style={pillStyle}>
-          {activeTagNames[i]} &times;
+    <div className="active-filters" role="group" aria-label="Active filters">
+      {pills.map(({ key, label, remove }) => (
+        <button key={key} type="button" className="active-filter" onClick={remove}>
+          <span className="sr-only">Remove filter: </span>
+          {label}
+          <span aria-hidden="true">&times;</span>
         </button>
       ))}
-
-      <button
-        onClick={clearAll}
-        style={{
-          ...pillStyle,
-          backgroundColor: 'transparent',
-          border: 'none',
-          color: 'var(--color-coral)',
-          fontWeight: 600,
-        }}
-      >
+      <button type="button" className="collection-link" onClick={clearAll}>
         Clear all
       </button>
     </div>

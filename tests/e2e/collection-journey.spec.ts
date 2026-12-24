@@ -26,8 +26,8 @@ import { test, expect } from '@playwright/test';
  * - `sea-life` matches exactly 8 fixture paintings (also documented in
  *   image-budget.spec.ts). With PAGE_SIZE=24 and only 20 paintings total in
  *   the fixture, no category and no all-paintings view will ever have a real
- *   page 2 — a constraint already discovered in Task 2. Rather than fake a
- *   two-page click-through, the pagination test below asserts the actually-
+ *   page 2 — a constraint already discovered in Task 2. Following a real page 2
+ *   link is collection-paging.spec.ts's job; the test below asserts the actually-
  *   true behavior: an explicit page=2 request against a category that has
  *   real (but too few) results lands on the honest "page doesn't exist"
  *   empty state, not a silent blank/broken page.
@@ -45,9 +45,16 @@ test.describe('collection browse/filter/paginate/search', () => {
     const initialCount = await page.locator('[data-testid="artwork-card"]').count();
     expect(initialCount).toBe(5);
 
-    // Phone widths hide the sidebar; the same filters sit behind a toggle.
-    if (isMobile) await page.getByRole('button', { name: 'Filters' }).click();
-    const filters = page.locator(isMobile ? '.filter-drawer-mobile' : 'aside.filter-sidebar');
+    // Phone widths fold the filters behind a toggle.
+    const filters = page.locator('aside.filter-sidebar');
+    if (isMobile) {
+      const toggle = page.getByRole('button', { name: 'Filters' });
+      await expect(filters).toBeHidden();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    }
+    await expect(filters).toBeVisible();
 
     // The tag filter sidebar groups tags by category inside collapsed
     // <details> elements — expand "Wildlife / Other" (where "Cats" lives)
@@ -72,7 +79,7 @@ test.describe('collection browse/filter/paginate/search', () => {
     // BRP-12. The fixture has 7 acrylic paintings; 4 of them are sea life.
     await page.goto('/collection/sea-life?medium=Acrylic+on+canvas');
     await expect(page.locator('[data-testid="artwork-card"]')).toHaveCount(4);
-    await expect(page.getByText(/^4 original paintings/)).toBeVisible();
+    await expect(page.getByText(/^4 paintings$/)).toBeVisible();
   });
 
   test('category page: an out-of-range page on a real (but small) category shows the honest empty state, not a blank grid', async ({
@@ -121,6 +128,50 @@ test.describe('collection browse/filter/paginate/search', () => {
     await page.getByPlaceholder('Search paintings...').fill('turtlezzznomatch');
     await page.waitForURL(/q=turtlezzznomatch/);
     await expect(page.getByText(/No paintings match those filters/i)).toBeVisible();
+  });
+
+  test('search box: has a label, shows the focus ring, and Enter searches at once', async ({
+    page,
+  }) => {
+    await page.goto('/collection/sea-life?medium=Acrylic+on+canvas');
+    const box = page.getByRole('searchbox', { name: 'Search paintings' });
+    await box.focus();
+    await expect(box).toHaveCSS('outline-style', 'solid');
+    await expect(box).toHaveCSS('outline-width', '2px');
+
+    await box.fill('turtle');
+    await box.press('Enter');
+    await expect(page).toHaveURL(/medium=Acrylic(\+|%20)on(\+|%20)canvas&q=turtle$/);
+    for (const title of await page.getByTestId('artwork-title').allTextContents()) {
+      expect(title).toMatch(/turtle/i);
+    }
+  });
+
+  test('a category opens with its breadcrumb and introduction, and its cards open paintings', async ({
+    page,
+  }) => {
+    await page.goto('/collection');
+    await page.getByRole('main').getByRole('link', { name: 'Sea Life' }).click();
+    await expect(page).toHaveURL(/\/collection\/sea-life$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Sea Life' })).toBeVisible();
+    await expect(page.getByText(/^Paintings of sea turtles/)).toBeVisible();
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Breadcrumb' })
+        .getByRole('link', { name: 'Collection' }),
+    ).toHaveAttribute('href', '/collection');
+
+    await page.getByRole('link', { name: "Matthew's Turtle" }).click();
+    await expect(page).toHaveURL(/\/collection\/painting\/matthews-turtle$/);
+  });
+
+  test('a category address in the wrong case is a 404', async ({ page }) => {
+    const response = await page.goto('/collection/SEA-LIFE');
+    expect(response?.status()).toBe(404);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'This page is not on the site.' }),
+    ).toBeVisible();
+    await expect(page.getByTestId('artwork-card')).toHaveCount(0);
   });
 
   test('all-paintings view is reachable from /collection?view=all and shows every painting', async ({

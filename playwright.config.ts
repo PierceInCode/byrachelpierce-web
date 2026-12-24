@@ -16,6 +16,18 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 3100;
 const BASE_URL = `http://localhost:${PORT}`;
 
+// The same build over a larger catalogue, for collection-paging.spec.ts: the
+// 20-painting fixture never fills one page of 24. That spec names this port.
+const LARGE_PORT = 3101;
+
+const SERVER_ENV = {
+  TURSO_AUTH_TOKEN: '',
+  AUTH_SECRET: 'e2e-only-not-a-real-secret',
+  NEXTAUTH_URL: BASE_URL,
+  EMAIL_FROM: 'e2e@example.invalid',
+  GALLERY_EMAIL: 'e2e-gallery@example.invalid',
+};
+
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 30_000,
@@ -28,18 +40,22 @@ export default defineConfig({
     // Chromium-based phone, so CI's `playwright install chromium` covers it.
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: {
-    command: `npm run db:seed-ci && npm run build && npx next start -p ${PORT}`,
-    port: PORT,
-    reuseExistingServer: false,
-    timeout: 180_000,
-    env: {
-      TURSO_DATABASE_URL: 'file:./e2e-test.db',
-      TURSO_AUTH_TOKEN: '',
-      AUTH_SECRET: 'e2e-only-not-a-real-secret',
-      NEXTAUTH_URL: BASE_URL,
-      EMAIL_FROM: 'e2e@example.invalid',
-      GALLERY_EMAIL: 'e2e-gallery@example.invalid',
+  // Started in this order, each once the one before it answers, so the second
+  // can serve the first one's build.
+  webServer: [
+    {
+      command: `npm run db:seed-ci && npm run build && npx next start -p ${PORT}`,
+      port: PORT,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: { ...SERVER_ENV, TURSO_DATABASE_URL: 'file:./e2e-test.db' },
     },
-  },
+    {
+      command: `npm run db:seed-ci && npx next start -p ${LARGE_PORT}`,
+      port: LARGE_PORT,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: { ...SERVER_ENV, TURSO_DATABASE_URL: 'file:./e2e-large.db', SEED_COPIES: '4' },
+    },
+  ],
 });

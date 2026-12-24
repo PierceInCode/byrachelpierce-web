@@ -1,6 +1,7 @@
 import type { Painting } from '@/types';
 import { ArtworkCard } from './ArtworkCard';
 import { EmptyState } from './EmptyState';
+import './collection.css';
 
 interface ArtworkGridProps {
   paintings: Painting[];
@@ -25,13 +26,7 @@ export function ArtworkGrid({ paintings, emptyState }: ArtworkGridProps) {
   }
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-        gap: '1.25rem',
-      }}
-    >
+    <div className="art-grid">
       {paintings.map((painting) => (
         <ArtworkCard key={painting.id} painting={painting} />
       ))}

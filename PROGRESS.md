@@ -4,6 +4,8 @@ _Milquetoast's ledger — the single source of truth for "where are we", committ
 
 ## Current state
 
+**2026-12-23, late — BRP-29 built.** Collection landing and nine category pages rebuilt in the shared look; availability labels now follow the catalogue's wording and show nothing when unknown; Products Available tags hidden from filters; search labelled; wrong-case category is a 404; browser tests gained a second server with a larger catalogue. Check 386 tests, build clean, e2e 192 passed on desktop and Pixel 7, run twice (builder and verifier). See D36. BRP-19 workbook delivered to the operator (`docs/intake/`, renamed by him to `mural_info.xlsx`), uncommitted until he has handed it to Rachel.
+
 **2026-12-23, late — BRP-55.** The murals map background had broken on the preview (CARTO's free tiles now demand a key). Switched to OpenStreetMap's own tiles; checks pass; verified locally; pushed. See D35.
 
 **2026-12-23, night — BRP-15 released.** Operator uploaded 437 renamed images and loaded the live database (215 addresses swapped, checks passed); development pushed at b1d3e00; preview rebuilt with the clean addresses and the 248 redirects. Title oddities awaiting the operator's decision are in D34. Next: Phase 2 spreadsheets for Rachel (BRP-19) and the Phase 3 page rebuilds.
@@ -52,6 +54,7 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 
 - 2026-12-23 — BRP-15 released: live database and image host on clean addresses. Closed.
 - 2026-12-23 — BRP-55: murals map moved to OpenStreetMap tiles after CARTO began requiring a key.
+- 2026-12-23 — BRP-29: collection and category pages rebuilt in the shared look (D36).
 - 2026-12-23 — BRP-15: title-based addresses, redirect table, image renames (D34).
 - 2026-12-23 — Live database loaded by the operator (496 paintings); images uploaded; preview rebuilt. BRP-47, BRP-48 closed.
 - 2026-12-23 — apply-migration tool; 0004 on production; import --prod mode; starred-note exclusion (496 paintings); hashed collage image; D32, D33.

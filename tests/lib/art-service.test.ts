@@ -225,6 +225,40 @@ describe('getFilterOptions', () => {
     }
   });
 
+  it('never offers the internal "Products Available" tags, but still filters by one', async () => {
+    const client = createClient({ url: process.env.TURSO_DATABASE_URL! });
+    try {
+      await client.batch(
+        [
+          "INSERT INTO tag_categories (id, name, sort_order) VALUES (9001, 'Products Available', 99)",
+          "INSERT INTO tags (id, category_id, name, sort_order) VALUES (9001, 9001, 'Tote bags', 0)",
+          `INSERT INTO painting_tags (painting_id, tag_id)
+           SELECT id, 9001 FROM paintings WHERE slug = 'matthews-turtle'`,
+        ],
+        'write',
+      );
+
+      for (const category of [undefined, 'sea-life']) {
+        const { tagsByCategory } = await artService.getFilterOptions(category);
+        expect(Object.keys(tagsByCategory)).toContain('Sea Life - Animals');
+        expect(Object.keys(tagsByCategory)).not.toContain('Products Available');
+      }
+
+      const { paintings } = await artService.searchPaintings('', { tagIds: [9001] });
+      expect(paintings.map((p) => p.slug)).toEqual(['matthews-turtle']);
+    } finally {
+      await client.batch(
+        [
+          'DELETE FROM painting_tags WHERE tag_id = 9001',
+          'DELETE FROM tags WHERE id = 9001',
+          'DELETE FROM tag_categories WHERE id = 9001',
+        ],
+        'write',
+      );
+      client.close();
+    }
+  });
+
   it('offers nothing for a category with no paintings', async () => {
     expect(await artService.getFilterOptions('mermaids-whimsy')).toEqual({
       mediums: [],

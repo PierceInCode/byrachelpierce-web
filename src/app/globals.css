@@ -413,27 +413,6 @@ nav a {
   }
 }
 
-/* ── Collection Filter Layout ────────────────────────────────────── */
-.filter-toggle-mobile {
-  display: none !important;
-}
-
-.filter-drawer-mobile {
-  display: none !important;
-}
-
-@media (max-width: 768px) {
-  .filter-sidebar {
-    display: none !important;
-  }
-  .filter-toggle-mobile {
-    display: inline-flex !important;
-  }
-  .filter-drawer-mobile {
-    display: block !important;
-  }
-}
-
 /* ── Leaflet Map Styles ──────────────────────────────────────────── */
 /* Leaflet's own CSS (leaflet.css) is imported via JavaScript in MuralMap.tsx.
    We can't use @import in this file because Tailwind v4's @import 'tailwindcss'

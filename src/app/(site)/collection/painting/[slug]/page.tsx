@@ -32,9 +32,11 @@ export async function generateMetadata({
   // Returning a title here would compete with the 404 page's own metadata.
   if (!painting) notFound();
 
+  const availability = getAvailabilityDisplay(painting.availability);
+
   return {
     title: painting.title,
-    description: `"${painting.title}" — ${painting.medium ?? 'original artwork'} by Rachel Pierce.${painting.availability ? ` ${painting.availability}.` : ''}`,
+    description: `"${painting.title}" — ${painting.medium ?? 'original artwork'} by Rachel Pierce.${availability ? ` ${availability.label}.` : ''}`,
     openGraph: painting.webImagePath ? { images: [artUrl(painting.webImagePath)] } : undefined,
   };
 }

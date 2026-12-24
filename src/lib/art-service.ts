@@ -8,7 +8,13 @@
 import { db } from '@/db';
 import { paintings, tags, tagCategories, paintingTags } from '@/db/schema';
 import { eq, like, inArray, or, sql, and, desc, asc, type SQL } from 'drizzle-orm';
-import { CATEGORY_TAG_MAP, COLLECTION_CATEGORIES, PAGE_SIZE, type CategoryRule } from './constants';
+import {
+  CATEGORY_TAG_MAP,
+  COLLECTION_CATEGORIES,
+  HIDDEN_FILTER_TAG_CATEGORIES,
+  PAGE_SIZE,
+  type CategoryRule,
+} from './constants';
 import type { Painting, PaintingWithTags, CategoryCardData } from '@/types';
 
 // ── Helpers ──────────────────────────────────────────────────────────
@@ -274,7 +280,8 @@ export async function getRelatedPaintings(
 
 /**
  * The mediums and tags the filter panel offers. Given a category slug, only
- * those that at least one painting in that category has.
+ * those that at least one painting in that category has. Tag categories in
+ * HIDDEN_FILTER_TAG_CATEGORIES are never offered.
  */
 export async function getFilterOptions(category?: string): Promise<{
   mediums: string[];
@@ -318,9 +325,10 @@ export async function getFilterOptions(category?: string): Promise<{
       .orderBy(asc(tagCategories.sortOrder), asc(tags.sortOrder)),
   ]);
 
-  // Group tags by category
+  // Group tags by category, leaving out the gallery's internal ones
   const tagsByCategory: Record<string, { id: number; name: string }[]> = {};
   for (const row of tagRows) {
+    if (HIDDEN_FILTER_TAG_CATEGORIES.includes(row.categoryName)) continue;
     if (!tagsByCategory[row.categoryName]) {
       tagsByCategory[row.categoryName] = [];
     }
