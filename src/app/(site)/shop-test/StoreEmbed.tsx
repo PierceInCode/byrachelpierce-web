@@ -39,6 +39,10 @@ type StoreWindow = Window & {
  *                www.paypal.com www.facebook.com
  *                ecomm.events (only with ?cookies=all)
  *   frame-src    www.paypal.com
+ * Choosing Square on the payment screen also contacts:
+ *   script, style, img, frame  web.squarecdn.com
+ *   font-src     square-fonts-production-f.squarecdn.com
+ *   connect-src  pci-connect.squareup.com
  * Full record: docs/intake/shop-test-record.md
  */
 export function StoreEmbed() {

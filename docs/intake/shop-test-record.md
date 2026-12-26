@@ -14,7 +14,7 @@ D41 point 4 assumed the switch removes the need for a cookie banner. Findings 2 
 
 ## What was not seen
 
-The checkout was followed to its first step: bag, email address, and the store's terms. Going further means ticking "I agree with Terms & Conditions, Return Policy, Shipping & Payment Info, Privacy Policy" on the live store, which was not done. The shipping, address and card screens, and any card company's script that loads there, are therefore **not recorded**.
+The tables up to "Content policy" cover the shop as far as the first checkout step. The later steps, up to the payment screen, were recorded afterwards with the operator's approval and are under "Checkout steps" at the end. Paying, and the order confirmation screen, were not tested.
 
 ## How it looks
 
@@ -106,7 +106,7 @@ The Facebook tracker is most likely a setting in the store's own control panel; 
 
 ## Content policy
 
-Our site's content policy only reports; it blocks nothing, and it was left as it is. The browser reported the store under these headings. An enforced policy would have to allow them, plus whatever the later checkout screens use.
+Our site's content policy only reports; it blocks nothing, and it was left as it is. The browser reported the store under these headings. An enforced policy would have to allow them, plus the Square addresses listed under "Checkout steps".
 
 | Directive | Addresses reported |
 | --- | --- |
@@ -118,3 +118,70 @@ Our site's content policy only reports; it blocks nothing, and it was left as it
 | `frame-src` | `www.paypal.com` |
 
 PayPal's own frame also reported `www.paypalobjects.com` images. The only console errors were our Vercel statistics script, which does not exist on a local build.
+
+## Checkout steps
+
+Recorded 2026-12-26, later the same day, with the cookie switch on (the page's normal state), at computer (1280 × 900) and phone (Pixel 7) size. The operator approved running the live checkout to the payment screen with no card. The details entered were fake: email `test@example.invalid`, "Test Visitor", 1 Test Street, Fort Myers, FL 33901, phone 000-000-0000. Nothing was typed into a payment field. **No order was placed**, and the bag was emptied at the end of each run.
+
+### The steps
+
+| Step | What it asks | Result |
+| --- | --- | --- |
+| 1. Bag | Email, and a tick to accept the store's terms | $6.99 item, $8.95 shipping |
+| 2. Address | Country, name, phone, address, city, ZIP, state | All accepted, including the made-up phone number |
+| 3. Shipping | Shipping method | Only one was offered, $8.95 |
+| 4. Payment | Payment method, billing address, order comments | $0.45 sales tax was added after the address step; total $16.39 |
+
+### Who handles cards
+
+**Square.** The payment screen offers two methods:
+
+| Method | Cards shown | What happens |
+| --- | --- | --- |
+| PayPal (chosen when the screen opens) | PayPal, Mastercard, Visa, American Express | PayPal and Venmo buttons |
+| Square | Visa, Mastercard, American Express, Discover, JCB, UnionPay | A card form on the page and a "Pay" button |
+
+Square's files load only when the visitor chooses Square. The test made that choice to see the form, and stopped there. The card boxes are a frame served by Square, so the card number is typed into Square's page, not ours. No Lightspeed Payments or Stripe address was contacted.
+
+### New addresses
+
+Addresses not contacted on the earlier screens. The bag, address and shipping steps, and the payment screen as it opens, added none.
+
+| Type | Address, once Square is chosen |
+| --- | --- |
+| Script | `web.squarecdn.com` |
+| Frame | `web.squarecdn.com` |
+| Stylesheet | `web.squarecdn.com` |
+| Image | `web.squarecdn.com` |
+| Font | `square-fonts-production-f.squarecdn.com`, `don16obqbay2c.cloudfront.net` |
+| Data (including background reports) | `pci-connect.squareup.com` |
+
+Facebook was still sent reports on the address, shipping and payment screens. The PayPal Credit advertisement stayed beside the bag on every step.
+
+### New cookies and storage
+
+| Name | Belongs to | Lasts | Appears |
+| --- | --- | --- | --- |
+| `_savt` (cookie) | `.squareup.com` | 400 days | when Square is chosen |
+| `__cf_bm` (cookie) | `.pci-connect.squareup.com` | 30 minutes | when Square is chosen |
+| `__paypalPaymentDetails_storage__` (storage) | our address | no expiry | when the payment screen opens |
+
+`_fbp` and `__cf_bm` on `.ecwid.com` were present throughout, as before. The two Square cookies belong to Square's address, so browsers that block other companies' cookies may refuse them.
+
+### How much
+
+Store requests and size for each step after the bag.
+
+| Step | Computer | Phone |
+| --- | --- | --- |
+| Address screen opens | 15 / 25 KB | 16 / 25 KB |
+| Address filled in | 1 / under 1 KB | none |
+| Shipping screen opens | 10 / 20 KB | 11 / 20 KB |
+| Payment screen opens | 20 / 378 KB | 20 / 378 KB |
+| Square chosen | 22 / 540 KB | 21 / 539 KB |
+
+### How it looks
+
+The payment screen stays inside our page, with our header, footer, fonts and background. At computer size the bag sits on the left and the steps on the right. At phone size they stack in one column, the card form splits onto two lines, and nothing runs off the side.
+
+**One fault to fix when the Shop page is built:** when the visitor scrolls, parts of the store's bag panel (its heading, and on the phone the PayPal Credit advertisement) show through on top of our fixed header.
