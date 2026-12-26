@@ -526,3 +526,19 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 **Standing rule for every future page and ticket.** Decisions about what a visitor is told or offered (wording, buttons, where they lead, which facts appear) are the operator's. The agent proposes them before building, in plain words, and builds only what he confirms. Layout and engineering choices within the approved look remain the agent's.
 
 **Verified.** Check 418 tests, build clean, full browser suite 216 passed on desktop and Pixel 7, first run.
+
+## D41 — The shop comes inside the site: Lightspeed eCom embedded, buying from painting pages, prices only on item pages (2026-12-26)
+
+**Context.** The operator asked whether the shopping features could be integrated into the website so visitors stop clicking out to the shop. Facts established first: the current shop at the company.site address is Lightspeed eCom (E-Series, the product formerly called Ecwid), the online store tied to the gallery's Lightspeed Retail R-Series till; the store is on the Business or Unlimited plan; Rachel and Laciey list every item; most but not all product codes match painting titles. A Sonnet research agent read Lightspeed's and Ecwid's official documentation and legal texts; an Opus agent built a clickable mock-up (`mockups/lightspeed-shop/index.html`, outside the repo) which the operator approved on 2026-12-26 with one change.
+
+**What the documentation supports.** Three documented ways to put the store on an outside site, all keeping the visitor on our address: the whole store embedded on a page; buy buttons per product driven by the storefront script; and live product data (prices, stock, options) read through the store's data interface with a browser-safe public key on paid plans. Checkout always runs in Lightspeed's own checkout, which renders inside our page; a checkout of our own is not documented and will not be built. R-Series and E-Series sync products and stock both ways; a sold-out item stays listed as sold out by default. The company.site address cannot be switched off or forwarded; its search indexing can be.
+
+**Decisions.**
+
+1. **Go the full way**: a Shop page at `/shop` in the site's look, a buying block on each painting page (original and print choices, add to cart, cart in the header), stock and prices read live from the store, and a privacy page. A new epic, Phase 3b, carries the tickets; it runs alongside Phase 3 and finishes before the cutover.
+2. **Prices only on an individual item's page.** Never in the collection grids, the shop grid, "More like this" or any list. Operator's rule.
+3. **Matching** products to paintings by the product code, with a written rule for the exceptions and a mismatch list for the gallery to fix in the store; the agent proposes the rule after reading the real product list.
+4. **Privacy.** Lightspeed's data-processing agreement already makes Rachel the data controller; the shop's legal pages are already her text. The site gains a privacy page built from that text plus the mural trail's email sign-in, footer links to the store's terms, returns and shipping pages, and the store's non-essential cookies switched off so no cookie banner is needed. Florida's privacy statute does not reach a business this size; California's applies to any site collecting personal data from Californians and asks for a conspicuously posted policy. None of this is legal advice; sources are in the research report.
+5. **Nothing is built before two things**: the real store on a test page so the operator sees the actual checkout as it renders, and the keys and facts from the store (ticket 3b.1).
+
+**Consequence for D40.** The "Shop online" and "Shop prints" buttons on the painting page are interim; the buying block replaces them when 3b.5 lands. `SHOP_URL` and the `/shop` forwarding rules become internal when the Shop page exists.
