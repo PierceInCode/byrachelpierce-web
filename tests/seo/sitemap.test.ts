@@ -18,7 +18,7 @@ beforeAll(async () => {
   sitemap = (await import('@/app/sitemap')).default;
 });
 
-const BASE = 'https://byrachelpierce.com';
+const BASE = 'https://www.byrachelpierce.com';
 
 describe('sitemap', () => {
   it('enumerates every public static page', async () => {

@@ -118,3 +118,9 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 - `/ar` → `/collection` (308), out of the sitemap, no links to it, page file kept with no-index. D43.
 - Built by a Sonnet agent, verified independently (check 420 tests, build 38/38, full e2e 218 passed, live server check of the redirect and sitemap).
 - Next: BRP-38 and BRP-39 (canonical host, canonical tags, no-index on non-production hosts).
+
+### 2026-12-26 (late) — BRP-38: www is the official address
+
+- `SITE_URL` → www form; metadata base, robots, sitemap, structured data derive from it; new lock test. Probe scripts, lighthouse script, four tests and both cutover checklists updated. D44.
+- Built by a Sonnet agent, verified independently (check 424 tests, build 38/38, full e2e 218 passed, served robots/sitemap/painting page all www; live probe correctly fails until cutover because the domain is still Wix).
+- Next: BRP-39 (official-address line on every page; stay-away signal off the www host; painting-page share details).

@@ -1,28 +1,38 @@
 // M3 gate: the real domain serves the site from Vercel (Spec §10.2's curl check,
-// made a probe): apex returns 200 with a Vercel signature header, www redirects to apex.
+// made a probe). www is the official address: it returns 200 with a Vercel
+// signature header, and the bare address forwards to the same path on www in one
+// permanent hop.
 const APEX = 'https://byrachelpierce.com';
 const WWW = 'https://www.byrachelpierce.com';
+const PATHS = ['/', '/collection'];
 const fails = [];
 
-try {
-  const r = await fetch(APEX, { redirect: 'follow', signal: AbortSignal.timeout(30000) });
-  const vercel =
-    r.headers.get('server')?.toLowerCase().includes('vercel') || r.headers.has('x-vercel-id');
-  console.log(`${APEX}: ${r.status}, vercel-served: ${vercel}`);
-  if (r.status !== 200) fails.push(`apex status ${r.status}`);
-  if (!vercel) fails.push('no Vercel signature header on apex response');
-} catch (e) {
-  fails.push(`apex fetch failed: ${e.message}`);
-}
+const get = (url) => fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(30000) });
 
-try {
-  const w = await fetch(WWW, { redirect: 'manual', signal: AbortSignal.timeout(30000) });
-  const loc = w.headers.get('location') || '';
-  console.log(`${WWW}: ${w.status} -> ${loc || '(no location)'}`);
-  if (![301, 302, 307, 308].includes(w.status) || !loc.startsWith(APEX))
-    fails.push(`www does not redirect to apex (status ${w.status}, location ${loc})`);
-} catch (e) {
-  fails.push(`www fetch failed: ${e.message}`);
+for (const path of PATHS) {
+  const bare = APEX + path;
+  const official = WWW + path;
+
+  try {
+    const r = await get(bare);
+    const loc = r.headers.get('location') || '';
+    console.log(`${bare}: ${r.status} -> ${loc || '(no location)'}`);
+    if (![301, 308].includes(r.status) || !loc || new URL(loc, bare).href !== official)
+      fails.push(`${bare} does not forward to ${official} (status ${r.status}, location ${loc})`);
+  } catch (e) {
+    fails.push(`${bare} fetch failed: ${e.message}`);
+  }
+
+  try {
+    const w = await get(official);
+    const vercel =
+      w.headers.get('server')?.toLowerCase().includes('vercel') || w.headers.has('x-vercel-id');
+    console.log(`${official}: ${w.status}, vercel-served: ${vercel}`);
+    if (w.status !== 200) fails.push(`${official} status ${w.status}`);
+    if (!vercel) fails.push(`no Vercel signature header on ${official}`);
+  } catch (e) {
+    fails.push(`${official} fetch failed: ${e.message}`);
+  }
 }
 
 if (fails.length) {

@@ -22,7 +22,7 @@
     "mosaic:build": "tsx scripts/mosaic/build-mosaic.ts",
     "e2e": "playwright test",
     "lighthouse": "tsx scripts/lighthouse-local.ts",
-    "lighthouse:prod": "node scripts/run-lighthouse.mjs --collect.startServerCommand= --collect.url=https://byrachelpierce.com/ --collect.url=https://byrachelpierce.com/collection --collect.url=https://byrachelpierce.com/collection/painting/matthews-turtle --collect.url=https://byrachelpierce.com/murals/trail"
+    "lighthouse:prod": "node scripts/run-lighthouse.mjs --collect.startServerCommand= --collect.url=https://www.byrachelpierce.com/ --collect.url=https://www.byrachelpierce.com/collection --collect.url=https://www.byrachelpierce.com/collection/painting/matthews-turtle --collect.url=https://www.byrachelpierce.com/murals/trail"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.1",

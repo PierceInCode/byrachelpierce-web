@@ -98,14 +98,14 @@ Start filling `docs/intake/murals.csv` and `paintings.csv` with Rachel **as soon
 3. Resend: verify byrachelpierce.com (SPF + DKIM records) — do this before cutover day; propagation is slow.
 4. Cutover: point apex + www at Vercel (dashboard gives exact records). Wait for cert issuance.
 5. Smoke matrix (print this, check boxes, initial it, paste into the PR):
-   - [ ] Every nav item loads over https://byrachelpierce.com (phone + desktop)
-   - [ ] www → apex redirect
+   - [ ] Every nav item loads over https://www.byrachelpierce.com (phone + desktop)
+   - [ ] `curl -sI https://byrachelpierce.com/collection` → one 308 (or 301) hop to `https://www.byrachelpierce.com/collection`
    - [ ] Collection: filter, search, paginate — results change
    - [ ] A painting page renders with image (from Blob) + correct availability
    - [ ] Trail: magic link round-trip on a phone, to an inbox that is NOT your Resend account email
    - [ ] Complete a check-in; gallery email arrives with real mural names + timestamps
    - [ ] Old Wix URLs redirect (spot-check 3)
-   - [ ] `curl -sI https://byrachelpierce.com` → 200, served by Vercel
+   - [ ] `curl -sI https://www.byrachelpierce.com` → 200, served by Vercel
 6. **Rollback if needed:** repoint DNS at the old Wix records (you lowered TTL, so ≤5 min propagation). Nothing else to undo — Wix keeps running until you cancel it. Don't cancel Wix until a week of green.
 
 ---

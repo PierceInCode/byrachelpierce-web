@@ -27,6 +27,6 @@ describe('robots', () => {
 
   it('publishes the sitemap location', () => {
     const result = robots();
-    expect(result.sitemap).toBe('https://byrachelpierce.com/sitemap.xml');
+    expect(result.sitemap).toBe('https://www.byrachelpierce.com/sitemap.xml');
   });
 });

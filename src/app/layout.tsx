@@ -13,6 +13,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { Analytics } from '@vercel/analytics/next';
 import { artUrl } from '@/lib/art-url';
+import { SITE_URL } from '@/lib/constants';
 
 // ── Site-wide Metadata ───────────────────────────────────────────────────────────
 
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
   },
   description:
     'Original paintings, prints, and murals by Rachel Pierce. Visit our gallery on Sanibel Island, Florida.',
-  metadataBase: new URL('https://byrachelpierce.com'),
+  metadataBase: new URL(SITE_URL),
   // The tab icon is the blue crab the Wix site used. Image binaries stay out of
   // git (they live with the artwork), so there is no favicon.ico in the repo.
   icons: {

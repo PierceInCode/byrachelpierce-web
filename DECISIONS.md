@@ -564,3 +564,15 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 **Why.** A redirect is the one thing that both visitors and search engines respect; deleting the page would lose the post-launch starting point (BRP-54).
 
 **Known for BRP-54.** Browsers remember a permanent redirect, so when the page returns some past visitors may still land on the collection for a time; bringing it back should use a fresh address or accept that.
+
+## D44 — www.byrachelpierce.com is the one official address (2026-12-26, BRP-38)
+
+**Question.** Which form of the address the new site calls official, given the code named the bare form and the live Wix site serves at www with the bare form forwarding to it.
+
+**Choice.** `https://www.byrachelpierce.com`, as planning Decision 1 said; the operator confirmed on 2026-12-26 before the work started. The address lives once, in `SITE_URL`, and the page metadata base, robots file, sitemap and structured data all read it from there; a test locks the value and that those four derive from it. The domain-live probe now expects the bare address to forward in one permanent hop to the same path on www and the www address to answer 200 from Vercel; the cutover checklists check the same.
+
+**Why.** Google already knows the site at www; naming anything else would split its standing between two "sites".
+
+**At cutover (BRP-52), not now.** The bare domain must be set at Vercel to forward permanently to www, and production `NEXTAUTH_URL` must be the www form.
+
+**Known, not changed.** BUILD-SPEC.md (write-protected history) still names the bare address at lines 109, 238 and 252; line 252 runs the admin-lockout probe against the bare address, which after cutover would receive the forward and pass without reaching /admin. Run that probe with `ADMIN_BASE_URL=https://www.byrachelpierce.com`. ESCALATIONS.md near line 146 still calls the bare address official; history, left as written.

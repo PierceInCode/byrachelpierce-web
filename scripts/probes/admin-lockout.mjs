@@ -2,7 +2,7 @@
 // DECISIONS D16). Fetches /admin unauthenticated with redirects disabled; the
 // contract is notFound() (404), and any non-200 counts as locked out. A 200 —
 // panel content reaching an anonymous client — fails the gate.
-// Base URL: env ADMIN_BASE_URL (M4 runs it against https://byrachelpierce.com);
+// Base URL: env ADMIN_BASE_URL (M4 runs it against https://www.byrachelpierce.com);
 // defaults to the pre-cutover alias.
 const BASE = process.env.ADMIN_BASE_URL || 'https://byrachelpierce-web.vercel.app';
 

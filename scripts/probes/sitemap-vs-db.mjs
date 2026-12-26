@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { createClient } = require('@libsql/client');
 
-const BASE = process.env.SITEMAP_BASE_URL || 'https://byrachelpierce.com';
+const BASE = process.env.SITEMAP_BASE_URL || 'https://www.byrachelpierce.com';
 
 const env = readFileSync(new URL('../../.env.local', import.meta.url), 'utf8');
 const url = env.match(/^#+\s*TURSO_DATABASE_URL\s*=\s*["']?(libsql:\/\/[^"'\r\n]+)/m)?.[1]?.trim();

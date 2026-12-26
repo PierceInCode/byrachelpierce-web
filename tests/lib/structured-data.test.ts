@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PaintingWithTags } from '@/types';
-import { COLLECTION_CATEGORIES } from '@/lib/constants';
+import { COLLECTION_CATEGORIES, SITE_URL } from '@/lib/constants';
 import { paintingJsonLd, serializeJsonLd } from '@/lib/structured-data';
 
 const SEA_LIFE = COLLECTION_CATEGORIES.find((c) => c.slug === 'sea-life')!;
@@ -46,8 +46,8 @@ describe('paintingJsonLd', () => {
         {
           '@type': 'VisualArtwork',
           name: "Matthew's Turtle",
-          url: 'https://byrachelpierce.com/collection/painting/matthews-turtle',
-          image: 'https://byrachelpierce.com/art/web/matthews-turtle.jpg',
+          url: `${SITE_URL}/collection/painting/matthews-turtle`,
+          image: `${SITE_URL}/art/web/matthews-turtle.jpg`,
           creator: { '@type': 'Person', name: 'Rachel Pierce' },
           artMedium: 'Acrylic on canvas',
           dateCreated: '2024',
@@ -62,19 +62,19 @@ describe('paintingJsonLd', () => {
               '@type': 'ListItem',
               position: 1,
               name: 'Collection',
-              item: 'https://byrachelpierce.com/collection',
+              item: `${SITE_URL}/collection`,
             },
             {
               '@type': 'ListItem',
               position: 2,
               name: 'Sea Life',
-              item: 'https://byrachelpierce.com/collection/sea-life',
+              item: `${SITE_URL}/collection/sea-life`,
             },
             {
               '@type': 'ListItem',
               position: 3,
               name: "Matthew's Turtle",
-              item: 'https://byrachelpierce.com/collection/painting/matthews-turtle',
+              item: `${SITE_URL}/collection/painting/matthews-turtle`,
             },
           ],
         },

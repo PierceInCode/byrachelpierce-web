@@ -7,11 +7,11 @@
 ## Protocol
 
 1. Day before: at the DNS host, lower TTL on apex + www to 300 — expected: TTL shows 300.
-2. Verify Vercel production env vars per BUILD-SPEC M4 item 2 (rotated secrets from HT1, `NEXTAUTH_URL=https://byrachelpierce.com`, verified-domain `EMAIL_FROM`, real `GALLERY_EMAIL`) and that the latest production deploy is green — expected: all set; deploy green.
+2. Verify Vercel production env vars per BUILD-SPEC M4 item 2 (rotated secrets from HT1, `NEXTAUTH_URL=https://www.byrachelpierce.com`, verified-domain `EMAIL_FROM`, real `GALLERY_EMAIL`) and that the latest production deploy is green — expected: all set; deploy green.
 3. Resend: verify `byrachelpierce.com` (add SPF + DKIM records at the DNS host) — expected: Resend shows the domain verified.
-4. Cutover: point apex + www at Vercel (dashboard gives exact records); wait for cert issuance — expected: `https://byrachelpierce.com` loads with a valid cert.
-5. Every nav item loads over `https://byrachelpierce.com` on phone AND desktop — expected: all 200, no mixed-content warnings.
-6. `www.byrachelpierce.com` — expected: redirects to the apex.
+4. Cutover: point apex + www at Vercel (dashboard gives exact records); wait for cert issuance — expected: `https://www.byrachelpierce.com` loads with a valid cert.
+5. Every nav item loads over `https://www.byrachelpierce.com` on phone AND desktop — expected: all 200, no mixed-content warnings.
+6. `curl -sI https://byrachelpierce.com/collection` → one 308 (or 301) hop to `https://www.byrachelpierce.com/collection`.
 7. Collection: filter, search, paginate — expected: results actually change.
 8. One painting page — expected: image renders (from Blob) with correct availability text.
 9. Trail on a phone: magic-link round trip **to an inbox that is NOT your Resend account email** — expected: mail arrives from the verified domain; sign-in works.

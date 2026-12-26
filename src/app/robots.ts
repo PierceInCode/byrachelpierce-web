@@ -7,8 +7,7 @@
  */
 
 import type { MetadataRoute } from 'next';
-
-const BASE = 'https://byrachelpierce.com';
+import { SITE_URL } from '@/lib/constants';
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -17,6 +16,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: ['/api/trail/status', '/api/trail/checkin'],
     },
-    sitemap: `${BASE}/sitemap.xml`,
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

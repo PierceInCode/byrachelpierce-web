@@ -9,7 +9,7 @@ import type { SisterBusiness } from '@/types';
 
 export const SITE_NAME = 'by Rachel Pierce';
 /** The live address, for the few places that need a whole URL. */
-export const SITE_URL = 'https://byrachelpierce.com';
+export const SITE_URL = 'https://www.byrachelpierce.com';
 export const SITE_TAGLINE = 'Original Art Inspired by Island Life';
 export const SITE_DESCRIPTION =
   'Original paintings, prints, and murals by Rachel Pierce. Visit our gallery on Sanibel Island, Florida.';

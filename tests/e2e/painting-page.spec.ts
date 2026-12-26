@@ -82,7 +82,7 @@ test.describe('a painting the catalogue knows well', () => {
     const artwork = graph.find((node) => node['@type'] === 'VisualArtwork');
     expect(artwork).toMatchObject({
       name: "Matthew's Turtle",
-      url: 'https://byrachelpierce.com/collection/painting/matthews-turtle',
+      url: 'https://www.byrachelpierce.com/collection/painting/matthews-turtle',
       width: { value: 24 },
       height: { value: 36 },
     });

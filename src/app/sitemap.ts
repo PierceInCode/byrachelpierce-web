@@ -11,10 +11,8 @@
  */
 
 import type { MetadataRoute } from 'next';
-import { COLLECTION_CATEGORIES } from '@/lib/constants';
+import { COLLECTION_CATEGORIES, SITE_URL } from '@/lib/constants';
 import { getAllPaintingSlugs } from '@/lib/art-service';
-
-const BASE = 'https://byrachelpierce.com';
 
 // Public, statically-routed pages (no dynamic segment).
 const STATIC_PATHS = [
@@ -33,15 +31,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const slugs = await getAllPaintingSlugs();
 
   const staticEntries: MetadataRoute.Sitemap = STATIC_PATHS.map((path) => ({
-    url: path === '/' ? BASE : `${BASE}${path}`,
+    url: path === '/' ? SITE_URL : `${SITE_URL}${path}`,
   }));
 
   const categoryEntries: MetadataRoute.Sitemap = COLLECTION_CATEGORIES.map((c) => ({
-    url: `${BASE}/collection/${c.slug}`,
+    url: `${SITE_URL}/collection/${c.slug}`,
   }));
 
   const paintingEntries: MetadataRoute.Sitemap = slugs.map((slug) => ({
-    url: `${BASE}/collection/painting/${slug}`,
+    url: `${SITE_URL}/collection/painting/${slug}`,
   }));
 
   return [...staticEntries, ...categoryEntries, ...paintingEntries];
