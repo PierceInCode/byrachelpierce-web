@@ -124,3 +124,10 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 - `SITE_URL` → www form; metadata base, robots, sitemap, structured data derive from it; new lock test. Probe scripts, lighthouse script, four tests and both cutover checklists updated. D44.
 - Built by a Sonnet agent, verified independently (check 424 tests, build 38/38, full e2e 218 passed, served robots/sitemap/painting page all www; live probe correctly fails until cutover because the domain is still Wix).
 - Next: BRP-39 (official-address line on every page; stay-away signal off the www host; painting-page share details).
+
+### 2026-12-26 (late) — BRP-39: official-address lines, stay-away signal, crawler head form
+
+- `pageMetadata` helper on all 11 public pages; canonical + og:url/site_name/locale; painting share details repaired; `X-Robots-Tag: noindex, nofollow` off the www host; `htmlLimitedBots` extended so Googlebot and friends get head metadata; Lighthouse audits as a crawler. D45.
+- Built by an Opus agent (two follow-up rounds), verified independently: check 463 tests, build 38/38, full e2e 228 passed, 15 addresses checked on a production server with a Googlebot agent, header rule checked for four hosts.
+- Cutover note recorded: www must be the primary domain at Vercel.
+- Next: BRP-32 (contact and commission form that actually sends, as far as it can go before the email account exists), then BRP-41 (second pass over Wix forwards).

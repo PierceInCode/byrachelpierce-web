@@ -72,6 +72,7 @@ console.log(`run-lighthouse: CHROME_PATH=${chromePath}`);
 console.log(`run-lighthouse: lhci=${lhciBin}`);
 
 const passthrough = process.argv.slice(2);
+// BRP-39: audits read the page as a crawler does (emulatedUserAgent in lighthouserc.json, Lighthouse's own phone plus "Chrome-Lighthouse").
 const args = ['autorun', ...passthrough];
 
 // Run `lhci autorun` EXACTLY ONCE and propagate its real exit code.

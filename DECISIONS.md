@@ -576,3 +576,17 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 **At cutover (BRP-52), not now.** The bare domain must be set at Vercel to forward permanently to www, and production `NEXTAUTH_URL` must be the www form.
 
 **Known, not changed.** BUILD-SPEC.md (write-protected history) still names the bare address at lines 109, 238 and 252; line 252 runs the admin-lockout probe against the bare address, which after cutover would receive the forward and pass without reaching /admin. Run that probe with `ADMIN_BASE_URL=https://www.byrachelpierce.com`. ESCALATIONS.md near line 146 still calls the bare address official; history, left as written.
+
+## D45 — Official-address line on every page; stay-away signal off www; crawlers get the head form (2026-12-26, BRP-39)
+
+**What was built.** One helper, `pageMetadata` in `src/lib/page-metadata.ts`, used by the home page and the ten public pages. It sets the canonical, `og:url` equal to it, the site name and language on every page (Next does not merge a page's share block with the layout's, which is why painting pages had lost them), the artwork image on painting pages and the site's default share image elsewhere. A header rule adds `X-Robots-Tag: noindex, nofollow` on every host except `www.byrachelpierce.com`.
+
+**Canonical rules (manager's reading of the ticket; smallest sensible).** Filtered lists point at their unfiltered form: `q`, `tags`, `medium` are dropped. Page 2 and later keep their page number, because Google asks that later pages not be folded into the first. `/collection` also keeps `view=all`, since that grid is a different page from the category landing. Page 1 is written without a number.
+
+**Crawlers get the head form.** Next streams a dynamic page's metadata into the body for ordinary browsers and puts it in the head only for user agents on its "limited bots" list; that list did not include Googlebot. Measured: with a Googlebot user agent the collection and category pages had their canonical and description in the body. Google honours a canonical only in the head, so `htmlLimitedBots` is now Next's default list plus Googlebot, Bingbot, DuckDuckBot, Applebot, YandexBot and Baiduspider. Visitors' pages are unchanged. The default list is imported from an internal Next path (`next/dist/shared/lib/router/utils/html-bots`); Next is pinned, and a test plus the build fail loudly if an upgrade moves it.
+
+**Speed checks audit as a crawler.** The Lighthouse user agent (shared config, so local and production runs alike) now contains `Chrome-Lighthouse`, which is on the crawler list; the local wrapper skips `is-crawlable` because localhost deliberately carries the stay-away header. Found while doing this, not caused by it: `/collection` had been failing the local SEO floor on the missing head description since before BRP-39, and `/murals/trail` sits on the 0.85 performance floor (0.82–0.88 across runs); the latter is noted on BRP-34, the floor is not lowered.
+
+**At cutover (BRP-52), critical.** `www` must be the primary domain at Vercel with the bare domain forwarding to it. If it were set the other way round, the entire real site would be served with the stay-away header.
+
+**Known, accepted.** `/collection?page=2` and `/collection?view=all&page=2` show the same list under two canonicals; a page number past the end names itself; non-home pages reference the default share image without a version suffix; running the Lighthouse collector on its own (not via the npm scripts) loses the crawler agent.

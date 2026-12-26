@@ -6,12 +6,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GALLERY_ADDRESS } from '@/lib/constants';
+import { pageMetadata } from '@/lib/page-metadata';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Events & Visit',
   description:
     'Visit the by Rachel Pierce gallery on Sanibel Island. Find hours, upcoming events, exhibitions, and everything you need to plan your visit to 1571 Periwinkle Way.',
-};
+  path: '/visit',
+});
 
 export default function VisitPage() {
   return (

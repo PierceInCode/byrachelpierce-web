@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { localLighthouseEnv } from '../../scripts/lighthouse-local';
+import nextConfig from '../../next.config';
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
 
@@ -13,6 +14,15 @@ describe('lighthouse config', () => {
 
   it('keeps the report directory out of git', () => {
     expect(readFileSync('.gitignore', 'utf8').split(/\r?\n/)).toContain('.lighthouseci/');
+  });
+
+  // BRP-39: Next puts a page's description and canonical in the <head> only for crawlers.
+  it('audits pages as a crawler on a phone', () => {
+    const { emulatedUserAgent } = readJson('lighthouserc.json').ci.collect.settings;
+
+    expect(emulatedUserAgent).toContain('Chrome-Lighthouse');
+    expect(emulatedUserAgent).toContain('Mobile');
+    expect(emulatedUserAgent).toMatch(nextConfig.htmlLimitedBots!);
   });
 
   it('runs the local gate through the wrapper that pins the database', () => {

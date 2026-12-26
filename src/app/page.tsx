@@ -21,13 +21,15 @@ import { CAPTIVA_PATH, ISLAND_PATH } from '@/lib/mosaic/coast';
 import { projectLatLng } from '@/lib/mosaic/geo';
 import { MOSAIC_LAYOUT } from '@/lib/mosaic/layout';
 import { PLACES } from '@/lib/mosaic/places';
+import { pageMetadata } from '@/lib/page-metadata';
 import type { MosaicPin } from '@/lib/mosaic/types';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'by Rachel Pierce | Original Art on Sanibel Island',
   description:
     'Hundreds of paintings by Rachel Pierce, assembled into the shape of Sanibel Island. Explore the art, her murals and the gallery on Periwinkle Way.',
-};
+  path: '/',
+});
 
 export const viewport: Viewport = {
   viewportFit: 'cover',

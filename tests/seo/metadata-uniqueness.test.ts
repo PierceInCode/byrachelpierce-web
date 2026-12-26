@@ -40,7 +40,6 @@ beforeAll(async () => {
 
   const staticModules: { page: string; path: string }[] = [
     { page: '/', path: '@/app/page' },
-    { page: '/collection', path: '@/app/(site)/collection/page' },
     { page: '/murals', path: '@/app/(site)/murals/page' },
     { page: '/murals/trail', path: '@/app/(site)/murals/trail/page' },
     { page: '/contact', path: '@/app/(site)/contact/page' },
@@ -61,12 +60,27 @@ beforeAll(async () => {
     });
   }
 
+  // Reads its address: /collection
+  const collectionMod = await import('@/app/(site)/collection/page');
+  const collection = await collectionMod.generateMetadata({ searchParams: Promise.resolve({}) });
+  out.push({
+    page: '/collection',
+    title: titleString(collection.title),
+    description: String(collection.description ?? ''),
+  });
+
   // Dynamic: /collection/[category]
   const catMod = (await import('@/app/(site)/collection/[category]/page')) as {
-    generateMetadata: (args: { params: Promise<{ category: string }> }) => Promise<Metadata>;
+    generateMetadata: (args: {
+      params: Promise<{ category: string }>;
+      searchParams: Promise<Record<string, string>>;
+    }) => Promise<Metadata>;
   };
   for (const c of COLLECTION_CATEGORIES) {
-    const md = await catMod.generateMetadata({ params: Promise.resolve({ category: c.slug }) });
+    const md = await catMod.generateMetadata({
+      params: Promise.resolve({ category: c.slug }),
+      searchParams: Promise.resolve({}),
+    });
     out.push({
       page: `/collection/${c.slug}`,
       title: titleString(md.title),

@@ -14,12 +14,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GALLERY_ADDRESS, SHOP_URL } from '@/lib/constants';
+import { pageMetadata } from '@/lib/page-metadata';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Story',
   description:
     'Rachel Pierce — from television on-air talent to full-time artist on Sanibel Island. Discover the story behind the vibrant coastal paintings and 14 island murals.',
-};
+  path: '/story',
+});
 
 // ── Shared styles ─────────────────────────────────────────────────────
 

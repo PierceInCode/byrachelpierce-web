@@ -6,15 +6,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MURAL_LOCATIONS } from '@/lib/mural-data';
+import { pageMetadata } from '@/lib/page-metadata';
 // MuralMapWrapper handles the client/server boundary for us.
 // This page remains a Server Component — no 'use client' needed here.
 import MuralMapWrapper from '@/components/MuralMapWrapper';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Murals',
   description:
     'Rachel Pierce has painted 14 large-scale murals across Sanibel Island, Florida. Explore her public art and follow the Sanibel Mural Selfie Trail.',
-};
+  path: '/murals',
+});
 
 export default function MuralsPage() {
   return (

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { COLLECTION_CATEGORIES, SHOP_URL, PAGE_SIZE } from '@/lib/constants';
 import { CATEGORY_INTROS } from '@/lib/category-copy';
 import { searchPaintings, getFilterOptions } from '@/lib/art-service';
+import { canonicalPath, pageMetadata, type PageSearchParams } from '@/lib/page-metadata';
 import { parseTagIds } from '@/lib/painting-tags';
 import { ArtworkGrid } from '@/components/collection/ArtworkGrid';
 import { SearchBar } from '@/components/collection/SearchBar';
@@ -37,18 +38,21 @@ function paramValues(param: Param): string[] {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ category: string }>;
+  searchParams: Promise<PageSearchParams>;
 }): Promise<Metadata> {
   const { category } = await params;
   const cat = COLLECTION_CATEGORIES.find((c) => c.slug === category);
   // Returning a title here would compete with the 404 page's own metadata.
   if (!cat) notFound();
 
-  return {
+  return pageMetadata({
     title: cat.label,
     description: CATEGORY_INTROS[cat.slug],
-  };
+    path: canonicalPath(`/collection/${cat.slug}`, await searchParams),
+  });
 }
 
 // ── Page ──────────────────────────────────────────────────────────

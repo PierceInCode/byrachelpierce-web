@@ -21,14 +21,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { MURAL_LOCATIONS } from '@/lib/mural-data';
+import { pageMetadata } from '@/lib/page-metadata';
 import MuralMapWrapper from '@/components/MuralMapWrapper';
 import TrailClient from '@/components/trail/TrailClient';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Mural Selfie Trail',
   description:
     'Follow the Sanibel Mural Selfie Trail — 14 large-scale murals by Rachel Pierce scattered across Sanibel Island, Florida. Visit any 3 to earn a reward at the gallery.',
-};
+  path: '/murals/trail',
+});
 
 export default function MuralTrailPage() {
   return (

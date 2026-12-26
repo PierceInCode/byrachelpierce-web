@@ -20,7 +20,9 @@ export function localLighthouseEnv(base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 
 function main(): void {
   const env = localLighthouseEnv(process.env);
-  const audit = ['node scripts/run-lighthouse.mjs', ...process.argv.slice(2)].join(' ');
+  // localhost deliberately carries the stay-away header (BRP-39), so this audit only means something on the www host, which lighthouse:prod covers.
+  const skip = '--collect.settings.skipAudits=is-crawlable';
+  const audit = ['node scripts/run-lighthouse.mjs', skip, ...process.argv.slice(2)].join(' ');
 
   for (const command of ['npm run db:seed-ci', 'npm run build', audit]) {
     const result = spawnSync(command, { stdio: 'inherit', env, shell: true });

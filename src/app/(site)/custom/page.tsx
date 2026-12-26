@@ -5,12 +5,14 @@
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { pageMetadata } from '@/lib/page-metadata';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Custom Orders',
   description:
     'Commission a custom original painting by Rachel Pierce. Original coastal art made to your specifications — perfect for gifts, home décor, and special occasions.',
-};
+  path: '/custom',
+});
 
 export default function CustomPage() {
   // Custom order process steps

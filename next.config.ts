@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
-import { COLLECTION_CATEGORIES } from './src/lib/constants';
+import { HTML_LIMITED_BOT_UA_RE } from 'next/dist/shared/lib/router/utils/html-bots';
+import { COLLECTION_CATEGORIES, SITE_URL } from './src/lib/constants';
 import paintingRedirects from './src/lib/redirects/painting-redirects.json';
 
 /**
@@ -102,6 +103,26 @@ export const unknownCategoryRewrite = {
 };
 
 /**
+ * Crawlers that get a page's title, description and canonical in the <head>
+ * (BRP-39). On pages rendered per request Next otherwise sends those late, in
+ * the <body>, where Google does not honour a canonical. Visitors still get the
+ * faster form. Setting this replaces Next's own list, so it is built from it;
+ * Googlebot is the one search engine that list leaves out.
+ */
+const headMetadataBots = new RegExp(
+  [
+    HTML_LIMITED_BOT_UA_RE.source,
+    'Googlebot',
+    'Bingbot',
+    'DuckDuckBot',
+    'Applebot',
+    'YandexBot',
+    'Baiduspider',
+  ].join('|'),
+  'i',
+);
+
+/**
  * What the site loads, as a Content-Security-Policy. Sent as Report-Only: the
  * browser logs violations to its console and blocks nothing.
  */
@@ -148,6 +169,7 @@ const nextConfig: NextConfig = {
   },
   // Strict mode for catching React issues early
   reactStrictMode: true,
+  htmlLimitedBots: headMetadataBots,
   // The home page is a full-screen map with its panel in the bottom-left
   // corner, exactly where the dev-tools badge sits; it covers the panel's links
   // on a phone-sized screen, so it is switched off. Build errors still show.
@@ -175,6 +197,13 @@ const nextConfig: NextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
           { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy() },
         ],
+      },
+      {
+        // Every address but the official one (Vercel's own, previews, localhost)
+        // asks search engines to stay away. The host is compared without a port.
+        source: '/:path*',
+        missing: [{ type: 'host', value: new URL(SITE_URL).host }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
       {
         // Kept for a year without asking again, so a changed font file needs a new name.

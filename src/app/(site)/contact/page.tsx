@@ -5,12 +5,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { GALLERY_ADDRESS, SOCIAL, SITE_NAME } from '@/lib/constants';
+import { pageMetadata } from '@/lib/page-metadata';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Contact',
   description:
     'Get in touch with Rachel Pierce — commission a custom painting, ask about gallery hours, or send a message to the studio on Sanibel Island, Florida.',
-};
+  path: '/contact',
+});
 
 export default function ContactPage() {
   return (

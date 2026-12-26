@@ -6,12 +6,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SOCIAL } from '@/lib/constants';
+import { pageMetadata } from '@/lib/page-metadata';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Press',
   description:
     'Press coverage, media features, and artist resources for Rachel Pierce — artist and gallery owner on Sanibel Island, Florida.',
-};
+  path: '/press',
+});
 
 export default function PressPage() {
   // Sample press placeholder items — replace with real data

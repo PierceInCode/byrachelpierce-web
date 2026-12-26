@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { getCategoryCards, getFilterOptions, searchPaintings } from '@/lib/art-service';
 import { artUrl } from '@/lib/art-url';
 import { PAGE_SIZE } from '@/lib/constants';
+import { canonicalPath, pageMetadata, type PageSearchParams } from '@/lib/page-metadata';
 import { parseTagIds } from '@/lib/painting-tags';
 import { ActiveFilters } from '@/components/collection/ActiveFilters';
 import { ArtworkGrid } from '@/components/collection/ArtworkGrid';
@@ -24,11 +25,18 @@ export const dynamic = 'force-dynamic';
 // deliberately have no <Suspense> around them: React would send them in a hidden
 // block that only JavaScript reveals. Next needs one on static pages only.
 
-export const metadata: Metadata = {
-  title: 'Collection',
-  description:
-    'Browse the art of Rachel Pierce by subject: Beach & Coastal, Sea Life, Birds & Wildlife, Flora and more.',
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<PageSearchParams>;
+}): Promise<Metadata> {
+  return pageMetadata({
+    title: 'Collection',
+    description:
+      'Browse the art of Rachel Pierce by subject: Beach & Coastal, Sea Life, Birds & Wildlife, Flora and more.',
+    path: canonicalPath('/collection', await searchParams, { keep: { view: 'all' } }),
+  });
+}
 
 export default async function CollectionPage({
   searchParams,

@@ -9,6 +9,7 @@ import { getPaintingBySlug, getRelatedPaintings } from '@/lib/art-service';
 import { artUrl } from '@/lib/art-url';
 import { getAvailabilityDisplay } from '@/lib/availability';
 import { getBreadcrumbCategory } from '@/lib/category-rules';
+import { pageMetadata } from '@/lib/page-metadata';
 import { getAvailableAsText, groupSubjectTags } from '@/lib/painting-tags';
 import { formatPaintingSize } from '@/lib/size';
 import { paintingJsonLd, serializeJsonLd } from '@/lib/structured-data';
@@ -44,15 +45,17 @@ export async function generateMetadata({
     .join(', ');
   const availability = getAvailabilityDisplay(painting.availability);
 
-  return {
+  return pageMetadata({
     title: painting.title,
     description: [
       `"${painting.title}"${facts && ` — ${facts}`}.`,
       'By Rachel Pierce.',
       ...(availability ? [`${availability.label}.`] : []),
     ].join(' '),
-    openGraph: painting.webImagePath ? { images: [artUrl(painting.webImagePath)] } : undefined,
-  };
+    path: `/collection/painting/${painting.slug}`,
+    image: painting.webImagePath ? artUrl(painting.webImagePath) : undefined,
+    imageAlt: painting.title,
+  });
 }
 
 // ── Page ──────────────────────────────────────────────────────────
