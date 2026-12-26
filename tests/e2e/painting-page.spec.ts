@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { SHOP_URL } from '../../src/lib/constants';
 
 /**
  * The painting page (Architecture §5.3, Jira BRP-30). The paintings are rows in
@@ -7,6 +8,8 @@ import { test, expect, type Page } from '@playwright/test';
  * - `matthews-turtle` has inches, a year, product tags and `availability: "Sold -
  *   prints available"`.
  * - `a-colorful-crowd` has `availability: "Available - original for sale"`.
+ * - `deep-water-sea-turtle` has `availability: "Sold - no prints"` and a size range
+ *   but no inches.
  * - `a-birders-dream` has none of them, so the page must say nothing about size,
  *   year or availability and offer no button.
  */
@@ -14,22 +17,29 @@ import { test, expect, type Page } from '@playwright/test';
 const row = (page: Page, name: string) =>
   page.locator('.painting-facts > div').filter({ has: page.getByText(name, { exact: true }) });
 
+/** The one button, which leads to the online shop in a new tab. */
+async function expectShopLink(page: Page, name: RegExp) {
+  const shop = page.locator('.painting-action');
+  await expect(shop).toHaveCount(1);
+  await expect(shop).toHaveAccessibleName(name);
+  await expect(shop).toHaveAttribute('href', SHOP_URL);
+  await expect(shop).toHaveAttribute('target', '_blank');
+  await expect(shop).toHaveAttribute('rel', /\bnoopener\b/);
+}
+
 test.describe('a painting the catalogue knows well', () => {
   test.beforeEach(({ page }) => page.goto('/collection/painting/matthews-turtle'));
 
   test('shows its facts, its next step and what it is available as', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: "Matthew's Turtle" })).toBeVisible();
     await expect(row(page, 'Medium').getByRole('definition')).toHaveText('Acrylic on canvas');
-    // The inches win: the fixture row also has a size range.
+    // Exact inches only: the fixture row also has a size range.
     await expect(row(page, 'Size').getByRole('definition')).toHaveText('24 × 36 in');
     await expect(row(page, 'Year').getByRole('definition')).toHaveText('2024');
     await expect(row(page, 'Availability').getByRole('definition')).toHaveText(
       'Sold · prints available',
     );
-    await expect(page.getByRole('link', { name: 'Ask about prints' })).toHaveAttribute(
-      'href',
-      '/contact',
-    );
+    await expectShopLink(page, /^Shop prints/);
     await expect(page.getByText('Available as paper print and canvas print.')).toBeVisible();
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       'content',
@@ -120,10 +130,21 @@ test('the breadcrumb names the best-fitting category', async ({ page }) => {
 test('an available original links to the shop, in a new tab', async ({ page }) => {
   await page.goto('/collection/painting/a-colorful-crowd');
   await expect(row(page, 'Availability').getByRole('definition')).toHaveText('Original available');
-  const shop = page.getByRole('main').getByRole('link', { name: /^Shop online/ });
-  await expect(shop).toHaveAttribute('href', /^https:/);
-  await expect(shop).toHaveAttribute('target', '_blank');
-  await expect(shop).toHaveAttribute('rel', /\bnoopener\b/);
+  await expectShopLink(page, /^Shop online/);
+});
+
+test('a sold painting with no prints has no button, and its size range is not shown', async ({
+  page,
+}) => {
+  await page.goto('/collection/painting/deep-water-sea-turtle');
+  await expect(row(page, 'Availability').getByRole('definition')).toHaveText('Sold');
+  await expect(page.locator('.painting-action')).toHaveCount(0);
+  await expect(row(page, 'Size')).toHaveCount(0);
+  await expect(page.locator('.painting-details')).not.toContainText('Large');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    '"Deep Water Sea Turtle" — Mixed media. By Rachel Pierce. Sold.',
+  );
 });
 
 test('a tall painting fits a desktop window whole, and fills the width of a phone', async ({

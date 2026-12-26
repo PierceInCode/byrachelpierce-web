@@ -513,3 +513,16 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 **Verified.** Builder: check 426 tests, build clean, full browser suite 210 passed on desktop and Pixel 7 (one earlier run had a real fault, fixed, and one had four timeouts). Verifier: the same four gates, 210 passed first time, real-catalogue pages checked by hand. Nothing new is needed in the live environment.
 
 **Open.** The page's share-image block replaces the site-wide one, so the share type, locale and site name are missing on painting pages, as before (BRP-38/39 territory). The text-selection colour in globals.css still uses legacy tokens site-wide. The browser-test log repeats a harmless "NoFallbackError" for unknown painting addresses. The intermittent 30-second timeouts (D36) did not appear in the final runs but are not explained.
+
+## D40 — Operator corrections to D39: exact size or no size; prints are bought in the shop (2026-12-26)
+
+**Context.** The operator saw the rebuilt painting page on the preview and overruled two of D39's choices at once. Both were mine to have asked about and I did not. He also said an earlier session had already been told the first rule and had not recorded it; this entry, PLAN.md, the BRP-30 ticket and the agent's own notes now carry it.
+
+**Corrections.**
+
+1. **Exact size or no size.** D39 item 2 is withdrawn. A painting's size is shown only when the catalogue has its inches ("24 × 36 in", depth appended when known). The catalogue's size band ("Medium (16-30in)" and the rest) is never shown anywhere public: not on the page, not in the search description, not in structured data. Buyers need the real measurement to know whether a painting fits a wall; a band tells them nothing. The band stays in the database untouched; the code that displayed it is deleted. 291 of the 496 paintings have no inches and so show no size until Rachel measures them in the painting admin tool. That is a content gap for her, not something to paper over.
+2. **Prints are bought in the shop.** D39 item 3 is withdrawn. A sold painting with prints gets a "Shop prints" button opening the online shop in a new tab, exactly as "Shop online" does for a for-sale original. A sold painting with no prints gets no button at all. The availability file no longer points anywhere but the shop; the contact and commissions pages are not part of buying. Both buttons open the shop's front page, since the catalogue holds no per-painting shop links; when the Lightspeed store exists (D38) the one shop address changes and both follow.
+
+**Standing rule for every future page and ticket.** Decisions about what a visitor is told or offered (wording, buttons, where they lead, which facts appear) are the operator's. The agent proposes them before building, in plain words, and builds only what he confirms. Layout and engineering choices within the approved look remain the agent's.
+
+**Verified.** Check 418 tests, build clean, full browser suite 216 passed on desktop and Pixel 7, first run.

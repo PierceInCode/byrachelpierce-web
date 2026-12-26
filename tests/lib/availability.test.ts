@@ -18,32 +18,32 @@ describe('getAvailabilityDisplay', () => {
     }
   });
 
-  it('normalizes "Sold" to a slate badge + commission cross-sell', () => {
+  it('shows "Sold" with nothing to buy', () => {
     const result = getAvailabilityDisplay('Sold');
     expect(result?.variant).toBe('sold');
     expect(result?.label).toBe('Sold');
-    expect(result?.cta).toEqual({ label: 'Commission a similar piece', href: '/custom' });
+    expect(result?.cta).toBeUndefined();
   });
 
   it.each([
     ['Available - original for sale', 'available', 'Original available', SHOP_URL],
-    ['Sold - prints available', 'sold', 'Sold · prints available', '/contact'],
-    ['Sold - no prints', 'sold', 'Sold', '/custom'],
+    ['Sold - prints available', 'sold', 'Sold · prints available', SHOP_URL],
+    ['Sold - no prints', 'sold', 'Sold', undefined],
   ])('shows the catalogue value "%s" as %s: "%s"', (raw, variant, label, href) => {
     for (const value of [raw, raw.toUpperCase(), ` ${raw} `]) {
       const result = getAvailabilityDisplay(value);
       expect(result?.variant).toBe(variant);
       expect(result?.label).toBe(label);
-      expect(result?.cta.href).toBe(href);
+      expect(result?.cta?.href).toBe(href);
     }
   });
 
   it.each([
     ['Available - original for sale', { label: 'Shop online', href: SHOP_URL }],
     ['Available', { label: 'Shop online', href: SHOP_URL }],
-    ['Sold - prints available', { label: 'Ask about prints', href: '/contact' }],
-    ['Sold - no prints', { label: 'Commission a similar piece', href: '/custom' }],
-    ['Sold', { label: 'Commission a similar piece', href: '/custom' }],
+    ['Sold - prints available', { label: 'Shop prints', href: SHOP_URL }],
+    ['Sold - no prints', undefined],
+    ['Sold', undefined],
   ])('offers the right next step for "%s"', (raw, cta) => {
     expect(getAvailabilityDisplay(raw)?.cta).toEqual(cta);
   });

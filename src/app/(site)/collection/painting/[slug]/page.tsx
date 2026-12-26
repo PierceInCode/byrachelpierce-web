@@ -159,22 +159,17 @@ export default async function PaintingDetailPage({
             </dl>
           )}
 
-          {cta &&
-            (cta.href.startsWith('http') ? (
-              <a
-                href={cta.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="painting-action"
-              >
-                {cta.label}
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            ) : (
-              <Link href={cta.href} className="painting-action">
-                {cta.label}
-              </Link>
-            ))}
+          {cta && (
+            <a
+              href={cta.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="painting-action"
+            >
+              {cta.label}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
 
           {availableAs && <p className="painting-products">{availableAs}.</p>}
           {painting.notes && <p className="painting-notes">{painting.notes}</p>}

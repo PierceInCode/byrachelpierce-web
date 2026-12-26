@@ -95,7 +95,7 @@ Agent work. Starts as soon as Rachel has entered data worth importing; it can ru
 **1.1 Import from the owner's database**
 
 - Source: `ArtDatabase/art_collection.db`, edited through `art_admin.py`. Keyed on its `id`, which matches the site's source ids one to one.
-- Fields: title, width, height, depth in inches (with the size range as a fallback), medium, format, location, availability, year, series, notes, tags.
+- Fields: title, width, height, depth in inches (exact size or no size; the catalogue's size band is never shown), medium, format, location, availability, year, series, notes, tags.
 - Writes the catalogue file and the local database. The production load is an operator step with backup, dry run and verification.
 
 **1.2 Page addresses and redirects**
@@ -361,7 +361,7 @@ The two things that set the launch date are Rachel's content (Phase 2) and the e
 Also decided the same day:
 
 - The catalogue source of truth is `ArtDatabase/art_collection.db`, edited through `art_admin.py`.
-- Paintings get actual sizes in inches (new `width_in`, `height_in`, `depth_in` columns and admin boxes), with the size range as a fallback.
+- Paintings get actual sizes in inches (new `width_in`, `height_in`, `depth_in` columns and admin boxes). Exact size or no size: the catalogue's size band is never shown to visitors (operator ruling).
 - The fused "LillyOther plants" tag is split into "Lily" and "Other plants" at the source.
 
 Still open:
