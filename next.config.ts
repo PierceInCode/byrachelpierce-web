@@ -70,6 +70,11 @@ export const categoryRedirectRules = [
   { source: '/collection/palm-trees', destination: '/collection/flora', permanent: true },
 ] as const;
 
+// BRP-36: the unfinished AR page is hidden until post-launch, BRP-54 brings it back.
+export const hiddenPageRedirectRules = [
+  { source: '/ar', destination: '/collection', permanent: true },
+] as const;
+
 /**
  * Old painting addresses → where each one goes now. The table is written by
  * scripts/import-catalogue.ts whenever a title correction moves a page; its
@@ -147,9 +152,14 @@ const nextConfig: NextConfig = {
   // corner, exactly where the dev-tools badge sits; it covers the panel's links
   // on a phone-sized screen, so it is switched off. Build errors still show.
   devIndicators: false,
-  // 308 redirects: the Wix map (M1 item 3), merged categories and old painting addresses, above.
+  // 308 redirects: the Wix map (M1 item 3), merged categories, hidden pages and old painting addresses, above.
   async redirects() {
-    return [...redirectRules, ...categoryRedirectRules, ...paintingRedirectRules];
+    return [
+      ...redirectRules,
+      ...categoryRedirectRules,
+      ...hiddenPageRedirectRules,
+      ...paintingRedirectRules,
+    ];
   },
   async rewrites() {
     return [unknownCategoryRewrite];

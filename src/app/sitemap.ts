@@ -22,7 +22,6 @@ const STATIC_PATHS = [
   '/collection',
   '/murals',
   '/murals/trail',
-  '/ar',
   '/contact',
   '/custom',
   '/press',

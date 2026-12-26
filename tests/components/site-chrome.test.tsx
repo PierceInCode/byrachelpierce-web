@@ -36,6 +36,7 @@ describe('site chrome', () => {
       'Shop',
     ]);
     expect(categories).toHaveLength(9);
+    expect([...NAV_ITEMS, ...categories].map((item) => item.href)).not.toContain('/ar');
   });
 
   it('builds the header, the mobile menu and the footer from NAV_ITEMS', () => {

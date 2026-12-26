@@ -30,7 +30,6 @@ describe('sitemap', () => {
       `${BASE}/collection`,
       `${BASE}/murals`,
       `${BASE}/murals/trail`,
-      `${BASE}/ar`,
       `${BASE}/contact`,
       `${BASE}/custom`,
       `${BASE}/press`,
@@ -40,6 +39,11 @@ describe('sitemap', () => {
     for (const u of expectedStatic) {
       expect(urls).toContain(u);
     }
+  });
+
+  it('leaves out the hidden AR page (BRP-36)', async () => {
+    const urls = (await sitemap()).map((e) => e.url);
+    expect(urls).not.toContain(`${BASE}/ar`);
   });
 
   it('includes every collection category page', async () => {

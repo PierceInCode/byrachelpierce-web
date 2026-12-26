@@ -112,3 +112,9 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 - 2026-07-06 — legacy ledgers archived: `DECISIONS.md` → `DECISIONS-r0-r4.md`, `PROGRESS.md` → `PROGRESS-r0-r4.md` (git mv, content untouched; DECISIONS D3).
 - 2026-07-06 — takeover audit executed (`TAKEOVER-AUDIT-2026-07-06.md`): suites green on `main` @ `33f9f4f`; local `main` fast-forwarded 12 commits to origin; prod-DB re-verification pending on network (M0 gate).
 - 2026-07-06 — intake settlements recorded (SCOPE.md): proprietary license, approval-required deps, Jira off, in-session notifications, checkpoint mode preference.
+
+### 2026-12-26 (late) — BRP-36: AR page hidden
+
+- `/ar` → `/collection` (308), out of the sitemap, no links to it, page file kept with no-index. D43.
+- Built by a Sonnet agent, verified independently (check 420 tests, build 38/38, full e2e 218 passed, live server check of the redirect and sitemap).
+- Next: BRP-38 and BRP-39 (canonical host, canonical tags, no-index on non-production hosts).

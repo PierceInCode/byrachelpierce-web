@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { categoryRedirectRules, paintingRedirectRules, redirectRules } from '../../next.config';
+import {
+  categoryRedirectRules,
+  hiddenPageRedirectRules,
+  paintingRedirectRules,
+  redirectRules,
+} from '../../next.config';
 import nextConfig from '../../next.config';
 import { SHOP_URL } from '@/lib/constants';
 import paintingRedirects from '@/lib/redirects/painting-redirects.json';
@@ -121,13 +126,24 @@ describe('Wix → new-site redirect map (M1 item 3)', () => {
   it('returns the same rules from the async redirects() config hook', async () => {
     expect(nextConfig.redirects).toBeTypeOf('function');
     const rules = await nextConfig.redirects!();
-    expect(rules).toEqual([...redirectRules, ...categoryRedirectRules, ...paintingRedirectRules]);
+    expect(rules).toEqual([
+      ...redirectRules,
+      ...categoryRedirectRules,
+      ...hiddenPageRedirectRules,
+      ...paintingRedirectRules,
+    ]);
   });
 
   it('sends the merged category pages to Flora, permanently', () => {
     expect(categoryRedirectRules).toEqual([
       { source: '/collection/florals', destination: '/collection/flora', permanent: true },
       { source: '/collection/palm-trees', destination: '/collection/flora', permanent: true },
+    ]);
+  });
+
+  it('sends the hidden AR page to the collection, permanently (BRP-36)', () => {
+    expect(hiddenPageRedirectRules).toEqual([
+      { source: '/ar', destination: '/collection', permanent: true },
     ]);
   });
 });

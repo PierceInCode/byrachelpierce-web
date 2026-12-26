@@ -554,3 +554,13 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 3. After each change the test page is re-measured; the privacy page (BRP-63) and the no-banner approach (D41 item 4) are confirmed or revised on what is measured, not on what the documentation implies.
 
 **Observed, for BRP-62.** The store already models prints as one product per painting with a "Size" choice and a price step per size (for example 6 × 6 base price, 8 × 8 +$15, up to 36 × 36 +$350), named "<Title> print" under Prints → Paper Prints. The buying block can read that structure as it is.
+
+## D43 — The AR page is hidden by redirect, code kept (2026-12-26, BRP-36)
+
+**Question.** How to hide the unfinished "see it on your wall" page until it exists (Decision 8).
+
+**Choice.** `/ar` answers with a permanent redirect to `/collection`, in its own small rule list in `next.config.ts` so the locked list of 38 old Wix forwards stays untouched. The page is removed from the sitemap, its file is kept with a no-index mark, and nothing in the site links to it.
+
+**Why.** A redirect is the one thing that both visitors and search engines respect; deleting the page would lose the post-launch starting point (BRP-54).
+
+**Known for BRP-54.** Browsers remember a permanent redirect, so when the page returns some past visitors may still land on the collection for a time; bringing it back should use a fresh address or accept that.

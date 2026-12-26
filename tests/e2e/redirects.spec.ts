@@ -60,6 +60,9 @@ const MERGED_CATEGORIES: Array<[string, string]> = [
   ['/collection/palm-trees', '/collection/flora'],
 ];
 
+// Pages hidden until they are finished (BRP-36).
+const HIDDEN_PAGES: Array<[string, string]> = [['/ar', '/collection']];
+
 // Representative wildcard samples (/blog/:path* and /post/:slug* → /press).
 const WILDCARD_SAMPLES: Array<[string, string]> = [
   ['/post/some-post', '/press'],
@@ -105,6 +108,15 @@ test.describe('Wix → new-site 308 redirects (M1 item 3)', () => {
 
   for (const [source, destination] of MERGED_CATEGORIES) {
     test(`308 (merged category) ${source} → ${destination}`, async ({ request }) => {
+      const res = await request.get(source, { maxRedirects: 0 });
+      expect(res.status()).toBe(308);
+      const location = res.headers()['location'];
+      expect(new URL(location, 'http://localhost').pathname).toBe(destination);
+    });
+  }
+
+  for (const [source, destination] of HIDDEN_PAGES) {
+    test(`308 (hidden page) ${source} → ${destination}`, async ({ request }) => {
       const res = await request.get(source, { maxRedirects: 0 });
       expect(res.status()).toBe(308);
       const location = res.headers()['location'];

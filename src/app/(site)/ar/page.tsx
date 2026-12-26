@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: 'AR Sizing Tool — Coming Soon',
   description:
     "See how Rachel Pierce's artwork looks on your wall before you buy — our AR Sizing Tool is coming soon to byrachelpierce.com.",
+  robots: { index: false, follow: false },
 };
 
 export default function ARPage() {

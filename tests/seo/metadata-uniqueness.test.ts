@@ -43,7 +43,6 @@ beforeAll(async () => {
     { page: '/collection', path: '@/app/(site)/collection/page' },
     { page: '/murals', path: '@/app/(site)/murals/page' },
     { page: '/murals/trail', path: '@/app/(site)/murals/trail/page' },
-    { page: '/ar', path: '@/app/(site)/ar/page' },
     { page: '/contact', path: '@/app/(site)/contact/page' },
     { page: '/custom', path: '@/app/(site)/custom/page' },
     { page: '/press', path: '@/app/(site)/press/page' },
