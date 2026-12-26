@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { COLLECTION_CATEGORIES, SHOP_URL, PAGE_SIZE } from '@/lib/constants';
 import { CATEGORY_INTROS } from '@/lib/category-copy';
 import { searchPaintings, getFilterOptions } from '@/lib/art-service';
+import { parseTagIds } from '@/lib/painting-tags';
 import { ArtworkGrid } from '@/components/collection/ArtworkGrid';
 import { SearchBar } from '@/components/collection/SearchBar';
 import { FilterPanel } from '@/components/collection/FilterPanel';
@@ -69,11 +70,7 @@ export default async function CollectionCategoryPage({
   // The first value counts, as it does in the search box and filter panel.
   const query = paramValues(sp.q)[0] ?? '';
   const medium = paramValues(sp.medium)[0] ?? '';
-  // Anything else in a hand-typed ?tags= would reach the database as NaN.
-  const tagIds = paramValues(sp.tags)
-    .flatMap((value) => value.split(','))
-    .map(Number)
-    .filter((n) => Number.isInteger(n) && n > 0);
+  const tagIds = parseTagIds(sp.tags);
 
   const hasSearchFilters = query || medium || tagIds.length > 0;
 

@@ -9,6 +9,7 @@ import { test, expect } from '@playwright/test';
 const PAGES = [
   '/collection',
   '/collection/sea-life',
+  '/collection/painting/matthews-turtle',
   '/story',
   '/murals',
   '/murals/trail',

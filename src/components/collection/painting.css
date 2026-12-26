@@ -1,0 +1,133 @@
+/*
+ * The page of one painting. Loaded with collection.css, whose page frame,
+ * breadcrumb, painting grid and availability dot it uses.
+ */
+
+.painting .collection-breadcrumb ol {
+  flex-wrap: wrap;
+}
+.painting-layout {
+  display: grid;
+  gap: 28px;
+  margin-top: 12px;
+}
+/* The painting is shown whole, in its own shape. */
+.painting-image {
+  width: 100%;
+  height: auto;
+}
+.painting-frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+}
+.painting-frame img {
+  object-fit: contain;
+  object-position: left top;
+}
+.painting-blank {
+  border: 1px solid var(--color-rule);
+}
+
+/* ── Details ── */
+.painting .painting-details h1 {
+  font-size: clamp(2.2rem, 1.7rem + 1.9vw, 3.4rem);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.painting-facts {
+  margin-top: 24px;
+  border-top: 1px solid var(--color-rule);
+}
+.painting-facts > div {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+.painting-facts dt {
+  color: var(--color-mute);
+}
+.painting-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 24px;
+  padding: 10px 22px;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+  font-weight: 500;
+}
+.painting-action:hover {
+  background: var(--color-gulf);
+}
+.painting-products,
+.painting-notes {
+  max-width: 46ch;
+  margin-top: 20px;
+  text-wrap: pretty;
+}
+.painting-products {
+  color: var(--color-mute);
+}
+
+/* ── Tags ── */
+.painting-tags {
+  margin-top: 20px;
+}
+.painting-tags h2 {
+  color: var(--color-mute);
+  font: 500 14px/1.4 var(--font-text);
+  letter-spacing: normal;
+}
+.painting-tags ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.painting-tags a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.painting-tags a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.painting-related {
+  margin-top: 28px;
+}
+
+/* From here the header shows its full navigation too (chrome.css). */
+@media (min-width: 1024px) {
+  .painting-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 48px;
+    margin-top: 20px;
+  }
+  /* No taller than the window has room for below the header, breadcrumb and
+     margins, so a tall painting is seen whole without scrolling. The box keeps
+     the column's width; the painting stands at its left with paper beside it. */
+  .painting-image {
+    max-height: calc(100dvh - var(--header-height) - 128px);
+    object-fit: contain;
+    object-position: left top;
+  }
+  .painting-details {
+    position: sticky;
+    top: calc(var(--header-height) + 24px);
+  }
+  .painting-tags a {
+    min-height: 32px;
+    font-size: 15px;
+  }
+  /* Six paintings at most, so one row. */
+  .painting-related .art-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

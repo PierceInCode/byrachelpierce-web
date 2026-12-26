@@ -27,7 +27,7 @@ describe('getAvailabilityDisplay', () => {
 
   it.each([
     ['Available - original for sale', 'available', 'Original available', SHOP_URL],
-    ['Sold - prints available', 'sold', 'Sold · prints available', '/custom'],
+    ['Sold - prints available', 'sold', 'Sold · prints available', '/contact'],
     ['Sold - no prints', 'sold', 'Sold', '/custom'],
   ])('shows the catalogue value "%s" as %s: "%s"', (raw, variant, label, href) => {
     for (const value of [raw, raw.toUpperCase(), ` ${raw} `]) {
@@ -36,6 +36,16 @@ describe('getAvailabilityDisplay', () => {
       expect(result?.label).toBe(label);
       expect(result?.cta.href).toBe(href);
     }
+  });
+
+  it.each([
+    ['Available - original for sale', { label: 'Shop online', href: SHOP_URL }],
+    ['Available', { label: 'Shop online', href: SHOP_URL }],
+    ['Sold - prints available', { label: 'Ask about prints', href: '/contact' }],
+    ['Sold - no prints', { label: 'Commission a similar piece', href: '/custom' }],
+    ['Sold', { label: 'Commission a similar piece', href: '/custom' }],
+  ])('offers the right next step for "%s"', (raw, cta) => {
+    expect(getAvailabilityDisplay(raw)?.cta).toEqual(cta);
   });
 
   it('makes no claim for a value it does not know', () => {

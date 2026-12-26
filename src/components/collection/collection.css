@@ -32,6 +32,8 @@
 .collection-breadcrumb a {
   display: inline-flex;
   align-items: center;
+  min-width: 0; /* a short word like "Flora" would leave a gap before the slash */
+  min-height: 44px;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
@@ -118,7 +120,7 @@
 .art-line[data-availability='available'] {
   color: var(--color-ink);
 }
-.art-line[data-availability='available']::before {
+[data-availability='available']::before {
   content: '';
   display: inline-block;
   width: 7px;

@@ -174,6 +174,23 @@ test.describe('collection browse/filter/paginate/search', () => {
     await expect(page.getByTestId('artwork-card')).toHaveCount(0);
   });
 
+  test('clearing the last filter shows every painting, or the whole category', async ({ page }) => {
+    const pill = page.getByRole('button', { name: 'Remove filter: Sea turtles' });
+    const clearAll = page.getByRole('button', { name: 'Clear all' });
+    for (const [start, end, count] of [
+      ['/collection?tags=21', /\/collection\?view=all$/, 20],
+      ['/collection/sea-life?tags=21', /\/collection\/sea-life$/, 8],
+    ] as const) {
+      for (const button of [pill, clearAll]) {
+        await page.goto(start);
+        await expect(page.getByTestId('artwork-card')).toHaveCount(5);
+        await button.click();
+        await expect(page).toHaveURL(end);
+        await expect(page.getByTestId('artwork-card')).toHaveCount(count);
+      }
+    }
+  });
+
   test('all-paintings view is reachable from /collection?view=all and shows every painting', async ({
     page,
   }) => {

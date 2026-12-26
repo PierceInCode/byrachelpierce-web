@@ -7,15 +7,17 @@
 
 import { db } from '@/db';
 import { paintings, tags, tagCategories, paintingTags } from '@/db/schema';
-import { eq, like, inArray, or, sql, and, desc, asc, type SQL } from 'drizzle-orm';
+import { eq, ne, like, inArray, notInArray, or, sql, and, desc, asc, type SQL } from 'drizzle-orm';
 import {
   CATEGORY_COVERS,
   CATEGORY_TAG_MAP,
   COLLECTION_CATEGORIES,
   HIDDEN_FILTER_TAG_CATEGORIES,
   PAGE_SIZE,
+  RELATED_EXCLUDED_TAG_CATEGORIES,
   type CategoryRule,
 } from './constants';
+import { ruleGathersTag, ruleUsesTags } from './category-rules';
 import type { Painting, PaintingWithTags, CategoryCardData } from '@/types';
 
 // ── Helpers ──────────────────────────────────────────────────────────
@@ -35,16 +37,6 @@ async function getTagsNamedByRules(rules: CategoryRule[]): Promise<RuleTag[]> {
     .from(tags)
     .innerJoin(tagCategories, eq(tags.categoryId, tagCategories.id))
     .where(or(inArray(tags.name, tagNames), inArray(tagCategories.name, categoryNames)));
-}
-
-/** Whether a rule gathers this tag: named, or in a named tag category, and not excluded. */
-function ruleGathersTag(rule: CategoryRule, tag: RuleTag): boolean {
-  if (rule.excludeTags?.includes(tag.name)) return false;
-  return Boolean(rule.tags?.includes(tag.name) || rule.tagCategories?.includes(tag.categoryName));
-}
-
-function ruleUsesTags(rule: CategoryRule): boolean {
-  return Boolean(rule.tags?.length || rule.tagCategories?.length);
 }
 
 /** Every tag id a category rule gathers: named tags plus whole tag categories, minus exclusions. */
@@ -99,6 +91,7 @@ export async function getPaintingBySlug(slug: string): Promise<PaintingWithTags 
   // Get tags with category names
   const tagRows = await db
     .select({
+      tagId: tags.id,
       tagName: tags.name,
       categoryName: tagCategories.name,
     })
@@ -108,13 +101,7 @@ export async function getPaintingBySlug(slug: string): Promise<PaintingWithTags 
     .where(eq(paintingTags.paintingId, painting.id))
     .orderBy(asc(tagCategories.sortOrder), asc(tags.sortOrder));
 
-  return {
-    ...painting,
-    tags: tagRows.map((r) => ({
-      categoryName: r.categoryName,
-      tagName: r.tagName,
-    })),
-  };
+  return { ...painting, tags: tagRows };
 }
 
 /**
@@ -250,38 +237,36 @@ export async function getCategoryCards(): Promise<CategoryCardData[]> {
   });
 }
 
+/**
+ * The paintings that share the most tags with this one, best match first and
+ * ties by title. Tag categories in RELATED_EXCLUDED_TAG_CATEGORIES do not count.
+ */
 export async function getRelatedPaintings(
   paintingId: number,
   limit: number = 6,
 ): Promise<Painting[]> {
-  // Get this painting's tag IDs
-  const myTags = await db
+  const countedTags = db
     .select({ tagId: paintingTags.tagId })
     .from(paintingTags)
-    .where(eq(paintingTags.paintingId, paintingId));
-
-  if (myTags.length === 0) return [];
-
-  const tagIds = myTags.map((r) => r.tagId);
-
-  // Find paintings sharing the most tags, excluding the current one
-  const related = await db
-    .select({
-      paintingId: paintingTags.paintingId,
-      sharedCount: sql<number>`COUNT(*)`,
-    })
-    .from(paintingTags)
+    .innerJoin(tags, eq(paintingTags.tagId, tags.id))
+    .innerJoin(tagCategories, eq(tags.categoryId, tagCategories.id))
     .where(
-      and(inArray(paintingTags.tagId, tagIds), sql`${paintingTags.paintingId} != ${paintingId}`),
-    )
-    .groupBy(paintingTags.paintingId)
-    .orderBy(desc(sql`COUNT(*)`))
+      and(
+        eq(paintingTags.paintingId, paintingId),
+        notInArray(tagCategories.name, [...RELATED_EXCLUDED_TAG_CATEGORIES]),
+      ),
+    );
+
+  const rows = await db
+    .select({ painting: paintings })
+    .from(paintingTags)
+    .innerJoin(paintings, eq(paintingTags.paintingId, paintings.id))
+    .where(and(inArray(paintingTags.tagId, countedTags), ne(paintings.id, paintingId)))
+    .groupBy(paintings.id)
+    .orderBy(desc(sql`COUNT(*)`), asc(paintings.title))
     .limit(limit);
 
-  if (related.length === 0) return [];
-
-  const relatedIds = related.map((r) => r.paintingId);
-  return db.select().from(paintings).where(inArray(paintings.id, relatedIds));
+  return rows.map((row) => row.painting);
 }
 
 /**

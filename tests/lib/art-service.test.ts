@@ -3,6 +3,7 @@ import { createClient } from '@libsql/client';
 import { setupTestDb } from '../helpers/db';
 import { seedCatalog } from '../helpers/seed-catalog';
 import catalogFixture from '../fixtures/catalog.json';
+import { getBreadcrumbCategory } from '@/lib/category-rules';
 import { CATEGORY_COVERS, COLLECTION_CATEGORIES } from '@/lib/constants';
 
 let artService: typeof import('@/lib/art-service');
@@ -187,8 +188,45 @@ describe('getPaintingBySlug', () => {
     expect(painting).not.toBeNull();
     expect(painting?.title).toBe("Matthew's Turtle");
     expect(painting?.tags.length).toBeGreaterThan(0);
-    expect(painting?.tags[0]).toHaveProperty('categoryName');
-    expect(painting?.tags[0]).toHaveProperty('tagName');
+    expect(painting?.tags[0]).toEqual({
+      tagId: 2,
+      tagName: 'Ocean / open water',
+      categoryName: 'Scene / Setting',
+    });
+  });
+
+  it('returns the measured size and year, null where the catalogue has none', async () => {
+    expect(await artService.getPaintingBySlug('matthews-turtle')).toMatchObject({
+      widthIn: 24,
+      heightIn: 36,
+      depthIn: null,
+      yearCreated: '2024',
+    });
+    expect(await artService.getPaintingBySlug('a-birders-dream')).toMatchObject({
+      widthIn: null,
+      heightIn: null,
+      yearCreated: null,
+    });
+  });
+
+  it('gets a breadcrumb category whose page lists it, or none if no page does', async () => {
+    const members = new Map<string, Set<string>>();
+    for (const { slug } of COLLECTION_CATEGORIES) {
+      const { paintings } = await artService.getPaintingsByCategory(slug, { limit: 100 });
+      members.set(slug, new Set(paintings.map((p) => p.slug)));
+    }
+
+    const { paintings } = await artService.getAllPaintings({ limit: 100 });
+    for (const { slug } of paintings) {
+      const painting = await artService.getPaintingBySlug(slug);
+      const category = getBreadcrumbCategory(painting!);
+      if (category) expect(members.get(category.slug), slug).toContain(slug);
+      else
+        expect(
+          [...members.values()].some((m) => m.has(slug)),
+          slug,
+        ).toBe(false);
+    }
   });
 
   it('returns null for a slug that does not exist', async () => {
@@ -345,6 +383,45 @@ describe('getRelatedPaintings', () => {
     const related = await artService.getRelatedPaintings(source!.id);
 
     expect(related.every((p) => p.id !== source!.id)).toBe(true);
+  });
+
+  it('ranks by shared subject tags, best first, ties by title', async () => {
+    const source = await artService.getPaintingBySlug('matthews-turtle');
+    const related = await artService.getRelatedPaintings(source!.id);
+
+    // Its counted tags: Underwater, Ocean / open water, Sea turtles.
+    expect(related.map((p) => p.slug)).toEqual([
+      'a-colorful-crowd', // 3 shared
+      'a-window-to-the-reef-2-triptych', // 3
+      'deep-water-sea-turtle', // 3
+      'a-window-to-the-reef-1-triptych', // 2
+      'sccf-sea-water-abstract-2', // 2
+      'soaring-sea-turtle', // 2
+    ]);
+    expect((await artService.getRelatedPaintings(source!.id, 2)).map((p) => p.slug)).toEqual([
+      'a-colorful-crowd',
+      'a-window-to-the-reef-2-triptych',
+    ]);
+  });
+
+  it('does not count product or colour tags', async () => {
+    const client = createClient({ url: process.env.TURSO_DATABASE_URL! });
+    try {
+      // Paper print and Canvas print: with Matthew's Turtle's two colour tags that
+      // makes four in common, more than any painting shares by subject.
+      await client.execute(`INSERT INTO painting_tags (painting_id, tag_id)
+        SELECT p.id, t.id FROM paintings p, tags t
+        WHERE p.slug = 'a-vision-of-paradise' AND t.name IN ('Paper print', 'Canvas print')`);
+      const source = await artService.getPaintingBySlug('matthews-turtle');
+      const related = await artService.getRelatedPaintings(source!.id, 20);
+      expect(related.map((p) => p.slug)).not.toContain('a-vision-of-paradise');
+      expect(related[0].slug).toBe('a-colorful-crowd');
+    } finally {
+      await client.execute(`DELETE FROM painting_tags
+        WHERE painting_id = (SELECT id FROM paintings WHERE slug = 'a-vision-of-paradise')
+        AND tag_id IN (SELECT id FROM tags WHERE name IN ('Paper print', 'Canvas print'))`);
+      client.close();
+    }
   });
 
   it('returns an empty array for a painting with no tags', async () => {

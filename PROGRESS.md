@@ -4,6 +4,8 @@ _Milquetoast's ledger — the single source of truth for "where are we", committ
 
 ## Current state
 
+**2026-12-26 — BRP-30 built; Lightspeed answered.** The painting page is rebuilt in the shared look: real size in inches or the catalogue's range, availability and one matching button from the single availability source, "Available as" from the product tags, tags grouped by category and linking into a filtered collection, best-fit breadcrumb, related works ranked by subject, structured data for search engines (D39). Check 426 tests, build clean, full browser suite 210 passed for builder and verifier. Operator confirmed only the online shop moves to Lightspeed; the website and Phase 4 forwarding work stay in scope (D38).
+
 **2026-12-23, late — BRP-56 built.** Operator direction after seeing the preview: Florals and Palm Trees merged into one Flora category (78 paintings, eight categories now), plant tags as filters inside it; old addresses forward to Flora; each category has an operator-chosen cover painting (D37). Check 389 tests, build clean, e2e 196 passed; two browser tests (`a11y` on sea-life, `image-budget` collection grid) timed out once each on first runs for both the builder and the verifier and passed on rerun — an intermittent `networkidle` wait, cause not found, watch CI. Operator also said the shop is moving from Wix to Lightspeed and Wix links matter less; what exactly moves is an open question (affects BRP-41, 42, 45).
 
 **2026-12-23, late — BRP-29 built.** Collection landing and nine category pages rebuilt in the shared look; availability labels now follow the catalogue's wording and show nothing when unknown; Products Available tags hidden from filters; search labelled; wrong-case category is a 404; browser tests gained a second server with a larger catalogue. Check 386 tests, build clean, e2e 192 passed on desktop and Pixel 7, run twice (builder and verifier). See D36. BRP-19 workbook delivered to the operator (`docs/intake/`, renamed by him to `mural_info.xlsx`), uncommitted until he has handed it to Rachel.
@@ -53,6 +55,8 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 | M4 — Go-live: cutover, smoke, v1.0.0 (was M3 pre-D16)                   | planned                                                       | —                               | —               |
 
 ## History
+
+- 2026-12-26 — BRP-30 painting page rebuilt (D39); D38 Lightspeed scope recorded.
 
 - 2026-12-23 — BRP-15 released: live database and image host on clean addresses. Closed.
 - 2026-12-23 — BRP-55: murals map moved to OpenStreetMap tiles after CARTO began requiring a key.

@@ -7,7 +7,7 @@
       "medium": "Acrylic on canvas",
       "formatType": "Abstract",
       "location": "Sanibel Island",
-      "physicalSize": null,
+      "physicalSize": "Medium (16-30in)",
       "availability": "Sold - prints available",
       "series": null,
       "notes": null,
@@ -17,7 +17,10 @@
       "webImagePath": "web/matthews-turtle-7bb2b9a6.jpg",
       "thumbPath": "thumbs/matthews-turtle-7bb2b9a6.jpg",
       "createdAt": "2026-03-17 02:29:22",
-      "updatedAt": "2026-03-17 04:25:25"
+      "updatedAt": "2026-03-17 04:25:25",
+      "yearCreated": "2024",
+      "widthIn": 24,
+      "heightIn": 36
     },
     {
       "sourceId": 1,
@@ -46,7 +49,7 @@
       "formatType": "Original painting",
       "location": null,
       "physicalSize": null,
-      "availability": null,
+      "availability": "Available - original for sale",
       "series": null,
       "notes": null,
       "widthPx": 5362,
@@ -421,6 +424,11 @@
       "id": 8,
       "name": "Color Palette",
       "sort_order": 7
+    },
+    {
+      "id": 9,
+      "name": "Products Available",
+      "sort_order": 8
     }
   ],
   "tags": [
@@ -627,6 +635,24 @@
       "category_id": 8,
       "name": "Monochromatic",
       "sort_order": 6
+    },
+    {
+      "id": 101,
+      "category_id": 9,
+      "name": "Original painting",
+      "sort_order": 0
+    },
+    {
+      "id": 102,
+      "category_id": 9,
+      "name": "Paper print",
+      "sort_order": 1
+    },
+    {
+      "id": 103,
+      "category_id": 9,
+      "name": "Canvas print",
+      "sort_order": 2
     }
   ],
   "paintingTags": [
@@ -1335,6 +1361,24 @@
     {
       "paintingId": 28,
       "tagId": 55,
+      "source": "human",
+      "confidence": 1
+    },
+    {
+      "paintingId": 203,
+      "tagId": 101,
+      "source": "human",
+      "confidence": 1
+    },
+    {
+      "paintingId": 203,
+      "tagId": 102,
+      "source": "human",
+      "confidence": 1
+    },
+    {
+      "paintingId": 203,
+      "tagId": 103,
       "source": "human",
       "confidence": 1
     }

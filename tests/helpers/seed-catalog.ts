@@ -41,8 +41,8 @@ export interface CatalogFixture {
 
 /**
  * The fixture several times over, for what twenty paintings cannot show: a
- * category longer than one page, every availability value, and the gallery's
- * internal "Products Available" tags. Copies reuse the original's image files.
+ * category longer than one page, every availability value, and one of the
+ * gallery's internal "Products Available" tags on every painting. Copies reuse the original's image files.
  */
 export function enlargeCatalog(data: CatalogFixture, copies: number): CatalogFixture {
   const availabilities = [
@@ -51,7 +51,14 @@ export function enlargeCatalog(data: CatalogFixture, copies: number): CatalogFix
     'Sold - no prints',
     null,
   ];
-  const productTag = { id: 9001, category_id: 9001, name: 'Tote bags', sort_order: 0 };
+  const productCategory = data.tagCategories.find((c) => c.name === 'Products Available');
+  if (!productCategory) throw new Error('The fixture has no "Products Available" tag category');
+  const productTag = {
+    id: 9001,
+    category_id: productCategory.id,
+    name: 'Tote bags',
+    sort_order: 99,
+  };
   const numbers = Array.from({ length: copies }, (_, i) => i + 1);
   const copyId = (id: number, n: number) => id + n * 100_000;
 
@@ -67,10 +74,7 @@ export function enlargeCatalog(data: CatalogFixture, copies: number): CatalogFix
 
   return {
     paintings,
-    tagCategories: [
-      ...data.tagCategories,
-      { id: productTag.category_id, name: 'Products Available', sort_order: 99 },
-    ],
+    tagCategories: data.tagCategories,
     tags: [...data.tags, productTag],
     paintingTags: [
       ...numbers.flatMap((n) =>

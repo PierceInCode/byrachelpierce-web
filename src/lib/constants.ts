@@ -8,6 +8,8 @@ import type { SisterBusiness } from '@/types';
 // ── Site Identity ─────────────────────────────────────────────────────
 
 export const SITE_NAME = 'by Rachel Pierce';
+/** The live address, for the few places that need a whole URL. */
+export const SITE_URL = 'https://byrachelpierce.com';
 export const SITE_TAGLINE = 'Original Art Inspired by Island Life';
 export const SITE_DESCRIPTION =
   'Original paintings, prints, and murals by Rachel Pierce. Visit our gallery on Sanibel Island, Florida.';
@@ -103,6 +105,15 @@ export const PAGE_SIZE = 24;
  * still works.
  */
 export const HIDDEN_FILTER_TAG_CATEGORIES: readonly string[] = ['Products Available'];
+
+/**
+ * Tag categories that do not count when ranking "More like this": nearly every
+ * painting shares some of their tags, which would drown out the subject.
+ */
+export const RELATED_EXCLUDED_TAG_CATEGORIES: readonly string[] = [
+  ...HIDDEN_FILTER_TAG_CATEGORIES,
+  'Color Palette',
+];
 
 /**
  * Maps each marketing category slug to the database filters that define it.

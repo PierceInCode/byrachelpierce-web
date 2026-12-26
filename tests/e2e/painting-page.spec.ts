@@ -1,31 +1,155 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 /**
- * Painting detail page render (Spec §4.4, Architecture §5.3). Both
- * paintings are real rows in the seeded fixture (tests/fixtures/catalog.json):
+ * The painting page (Architecture §5.3, Jira BRP-30). The paintings are rows in
+ * the seeded fixture (tests/fixtures/catalog.json):
  *
- * - `matthews-turtle` ("Matthew's Turtle") has `availability: "Sold - prints
- *   available"`, which `getAvailabilityDisplay` (src/lib/availability.ts)
- *   shows as "Sold · prints available", with the commission link.
- * - `a-birders-dream` ("A Birder's Dream") has `availability: null` —
- *   `getAvailabilityDisplay` returns `null`, so the whole "Availability" `dt`
- *   is omitted entirely (Architecture §5.3: unknown availability shows no
- *   claim at all, not a fabricated default).
+ * - `matthews-turtle` has inches, a year, product tags and `availability: "Sold -
+ *   prints available"`.
+ * - `a-colorful-crowd` has `availability: "Available - original for sale"`.
+ * - `a-birders-dream` has none of them, so the page must say nothing about size,
+ *   year or availability and offer no button.
  */
 
-test.describe('painting detail page render', () => {
-  test('renders title and the availability for a known seeded painting', async ({ page }) => {
-    await page.goto('/collection/painting/matthews-turtle');
-    await expect(page.getByRole('heading', { name: "Matthew's Turtle" })).toBeVisible();
-    await expect(page.getByText('Sold · prints available', { exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Commission a similar piece' })).toBeVisible();
-    // Also confirms medium/tags render without crashing.
-    await expect(page.getByText('Acrylic on canvas').first()).toBeVisible();
+const row = (page: Page, name: string) =>
+  page.locator('.painting-facts > div').filter({ has: page.getByText(name, { exact: true }) });
+
+test.describe('a painting the catalogue knows well', () => {
+  test.beforeEach(({ page }) => page.goto('/collection/painting/matthews-turtle'));
+
+  test('shows its facts, its next step and what it is available as', async ({ page }) => {
+    await expect(page.getByRole('heading', { level: 1, name: "Matthew's Turtle" })).toBeVisible();
+    await expect(row(page, 'Medium').getByRole('definition')).toHaveText('Acrylic on canvas');
+    // The inches win: the fixture row also has a size range.
+    await expect(row(page, 'Size').getByRole('definition')).toHaveText('24 × 36 in');
+    await expect(row(page, 'Year').getByRole('definition')).toHaveText('2024');
+    await expect(row(page, 'Availability').getByRole('definition')).toHaveText(
+      'Sold · prints available',
+    );
+    await expect(page.getByRole('link', { name: 'Ask about prints' })).toHaveAttribute(
+      'href',
+      '/contact',
+    );
+    await expect(page.getByText('Available as paper print and canvas print.')).toBeVisible();
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      'content',
+      `"Matthew's Turtle" — Acrylic on canvas, 24 × 36 in, 2024. By Rachel Pierce. Sold · prints available.`,
+    );
   });
 
-  test('a painting with no availability data shows no availability claim', async ({ page }) => {
-    await page.goto('/collection/painting/a-birders-dream');
-    await expect(page.getByRole('heading', { name: "A Birder's Dream" })).toBeVisible();
-    await expect(page.getByText('Availability')).not.toBeVisible();
+  test('groups its tags, and a tag opens the collection filtered by it', async ({ page }) => {
+    await expect(page.getByRole('heading', { name: 'Sea Life - Animals' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Products Available' })).toHaveCount(0);
+
+    const tag = page.getByRole('link', { name: 'Sea turtles', exact: true });
+    await expect(tag).toHaveAttribute('href', '/collection?tags=21');
+    await tag.click();
+    await expect(page).toHaveURL(/\/collection\?tags=21$/);
+    // Only the paintings with that tag, and a pill that says so.
+    await expect(page.getByTestId('artwork-card')).toHaveCount(5);
+    await expect(page.getByRole('link', { name: "Matthew's Turtle" })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove filter: Sea turtles' })).toBeVisible();
   });
+
+  test('has a breadcrumb through its category, and related paintings', async ({ page }) => {
+    const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+    // One beach tag and one sea-life tag: in a tie the subject beats the setting.
+    await expect(breadcrumb.getByRole('link', { name: 'Sea Life' })).toHaveAttribute(
+      'href',
+      '/collection/sea-life',
+    );
+    await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText("Matthew's Turtle");
+
+    await expect(page.getByRole('heading', { level: 2, name: 'More like this' })).toBeVisible();
+    await expect(page.getByTestId('artwork-card')).toHaveCount(6);
+    await expect(page.getByTestId('artwork-title').first()).toHaveText('A Colorful Crowd');
+  });
+
+  test('describes itself to search engines', async ({ page }) => {
+    const script = page.locator('script[type="application/ld+json"]');
+    await expect(script).toHaveCount(1);
+    const graph: Record<string, unknown>[] = JSON.parse((await script.textContent())!)['@graph'];
+    const artwork = graph.find((node) => node['@type'] === 'VisualArtwork');
+    expect(artwork).toMatchObject({
+      name: "Matthew's Turtle",
+      url: 'https://byrachelpierce.com/collection/painting/matthews-turtle',
+      width: { value: 24 },
+      height: { value: 36 },
+    });
+    expect(artwork).not.toHaveProperty('offers');
+    expect(graph.map((node) => node['@type'])).toContain('BreadcrumbList');
+  });
+
+  test('is shown whole, above the details on a phone and beside them at 1280px', async ({
+    page,
+  }) => {
+    const image = page.getByRole('img', { name: "Matthew's Turtle", exact: true });
+    const boxes = async () => ({
+      image: (await image.boundingBox())!,
+      details: (await page.locator('.painting-details').boundingBox())!,
+    });
+
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      const { image: img, details } = await boxes();
+      expect(img.width / img.height, `shape at ${width}px`).toBeCloseTo(5323 / 2639, 1);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
+
+      if (width < 1024) {
+        expect(details.y).toBeGreaterThanOrEqual(img.y + img.height);
+      } else {
+        expect(details.x).toBeGreaterThanOrEqual(img.x + img.width);
+        expect(details.y).toBeLessThan(img.y + img.height);
+        expect(img.width / width).toBeGreaterThan(0.5);
+      }
+    }
+  });
+});
+
+test('the breadcrumb names the best-fitting category', async ({ page }) => {
+  // One beach tag, four sea-life tags.
+  await page.goto('/collection/painting/a-colorful-crowd');
+  await expect(
+    page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Sea Life' }),
+  ).toHaveAttribute('href', '/collection/sea-life');
+});
+
+test('an available original links to the shop, in a new tab', async ({ page }) => {
+  await page.goto('/collection/painting/a-colorful-crowd');
+  await expect(row(page, 'Availability').getByRole('definition')).toHaveText('Original available');
+  const shop = page.getByRole('main').getByRole('link', { name: /^Shop online/ });
+  await expect(shop).toHaveAttribute('href', /^https:/);
+  await expect(shop).toHaveAttribute('target', '_blank');
+  await expect(shop).toHaveAttribute('rel', /\bnoopener\b/);
+});
+
+test('a tall painting fits a desktop window whole, and fills the width of a phone', async ({
+  page,
+}) => {
+  const image = page.getByRole('img', { name: 'A Window To The Reef 1 (Triptych)', exact: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/collection/painting/a-window-to-the-reef-1-triptych');
+  const desktop = (await image.boundingBox())!;
+  expect(desktop.y + desktop.height).toBeLessThanOrEqual(800);
+  await expect(image).toHaveCSS('object-fit', 'contain'); // smaller, not cropped
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const phone = (await image.boundingBox())!;
+  expect(phone.width).toBe(358);
+  expect(phone.width / phone.height).toBeCloseTo(3697 / 7481, 2);
+});
+
+test('a painting the catalogue is silent about makes no claims', async ({ page }) => {
+  await page.goto('/collection/painting/a-birders-dream');
+  await expect(page.getByRole('heading', { level: 1, name: "A Birder's Dream" })).toBeVisible();
+  await expect(row(page, 'Medium')).toBeVisible();
+  for (const name of ['Size', 'Year', 'Availability']) {
+    await expect(row(page, name), name).toHaveCount(0);
+  }
+  await expect(page.locator('.painting-details [data-availability]')).toHaveCount(0);
+  await expect(page.locator('.painting-action')).toHaveCount(0);
+  await expect(page.getByText(/^Available as/)).toHaveCount(0);
 });

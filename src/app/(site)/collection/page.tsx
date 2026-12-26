@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { getCategoryCards, getAllPaintings, searchPaintings } from '@/lib/art-service';
+import { getCategoryCards, getFilterOptions, searchPaintings } from '@/lib/art-service';
 import { artUrl } from '@/lib/art-url';
 import { PAGE_SIZE } from '@/lib/constants';
+import { parseTagIds } from '@/lib/painting-tags';
+import { ActiveFilters } from '@/components/collection/ActiveFilters';
 import { ArtworkGrid } from '@/components/collection/ArtworkGrid';
 import { SearchBar } from '@/components/collection/SearchBar';
 import { Pagination } from '@/components/collection/Pagination';
@@ -11,7 +13,7 @@ import type { CategoryCardData } from '@/types';
 import '@/components/collection/collection.css';
 
 // ── Rendering mode ──────────────────────────────────────────────────
-// This page reads searchParams (view/q/page) to switch between the
+// This page reads searchParams (view/q/tags/page) to switch between the
 // category grid and the all-paintings browse view — force-dynamic
 // makes every request re-run the query rather than serving a static
 // snapshot from build time.
@@ -31,17 +33,22 @@ export const metadata: Metadata = {
 export default async function CollectionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; q?: string; page?: string }>;
+  searchParams: Promise<{ view?: string; q?: string; tags?: string | string[]; page?: string }>;
 }) {
   const sp = await searchParams;
   const query = sp.q ?? '';
-  const isAllView = sp.view === 'all' || !!query || !!sp.page;
+  // The tag links on a painting's page lead here.
+  const tagIds = parseTagIds(sp.tags);
+  const isAllView = sp.view === 'all' || !!query || tagIds.length > 0 || !!sp.page;
 
   if (isAllView) {
     const page = Math.max(1, parseInt(sp.page ?? '1', 10) || 1);
-    const { paintings, total } = query
-      ? await searchPaintings(query, {}, { page, limit: PAGE_SIZE })
-      : await getAllPaintings({ page, limit: PAGE_SIZE });
+    const { paintings, total } = await searchPaintings(
+      query,
+      { tagIds },
+      { page, limit: PAGE_SIZE },
+    );
+    const filterOptions = tagIds.length > 0 ? await getFilterOptions() : null;
     const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
     return (
@@ -50,7 +57,8 @@ export default async function CollectionPage({
         total={total}
         page={page}
         totalPages={totalPages}
-        query={query}
+        filtered={!!query || tagIds.length > 0}
+        filterOptions={filterOptions}
       />
     );
   }
@@ -110,13 +118,16 @@ function AllPaintingsView({
   total,
   page,
   totalPages,
-  query,
+  filtered,
+  filterOptions,
 }: {
-  paintings: Awaited<ReturnType<typeof getAllPaintings>>['paintings'];
+  paintings: Awaited<ReturnType<typeof searchPaintings>>['paintings'];
   total: number;
   page: number;
   totalPages: number;
-  query: string;
+  filtered: boolean;
+  /** Names for the active-filter pills; null when no tag is chosen */
+  filterOptions: Awaited<ReturnType<typeof getFilterOptions>> | null;
 }) {
   const pageOutOfRange = total > 0 && page > totalPages;
   const emptyState = pageOutOfRange
@@ -126,7 +137,7 @@ function AllPaintingsView({
         actionLabel: 'Back to page 1',
         actionHref: '/collection?view=all',
       }
-    : query
+    : filtered
       ? {
           heading: 'No paintings match that search — yet.',
           body: 'Try a different search term or browse everything instead.',
@@ -158,6 +169,8 @@ function AllPaintingsView({
         </p>
       )}
       <SearchBar />
+      {/* A bare /collection is the subject grid, not every painting. */}
+      {filterOptions && <ActiveFilters {...filterOptions} clearedHref="/collection?view=all" />}
       <section aria-labelledby="artworks-heading" className="collection-body">
         <h2 id="artworks-heading" className="sr-only">
           Paintings

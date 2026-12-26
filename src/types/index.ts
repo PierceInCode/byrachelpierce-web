@@ -50,6 +50,12 @@ export interface Painting {
   formatType: string | null;
   location: string | null;
   physicalSize: string | null;
+  /** Measured size in inches; null when unknown, never estimated */
+  widthIn: number | null;
+  heightIn: number | null;
+  depthIn: number | null;
+  /** Free text as entered in the catalogue, such as "2024" */
+  yearCreated: string | null;
   availability: string | null;
   series: string | null;
   notes: string | null;
@@ -62,8 +68,14 @@ export interface Painting {
   updatedAt: string | null;
 }
 
+export interface PaintingTag {
+  tagId: number;
+  tagName: string;
+  categoryName: string;
+}
+
 export interface PaintingWithTags extends Painting {
-  tags: { categoryName: string; tagName: string }[];
+  tags: PaintingTag[];
 }
 
 export interface CategoryCardData {

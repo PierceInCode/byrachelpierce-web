@@ -6,9 +6,11 @@ import './collection.css';
 interface ActiveFiltersProps {
   mediums: string[];
   tagsByCategory: Record<string, { id: number; name: string }[]>;
+  /** Where to go once no filter is left; the page's own address unless given */
+  clearedHref?: string;
 }
 
-export function ActiveFilters({ tagsByCategory }: ActiveFiltersProps) {
+export function ActiveFilters({ tagsByCategory, clearedHref }: ActiveFiltersProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -40,11 +42,12 @@ export function ActiveFilters({ tagsByCategory }: ActiveFiltersProps) {
       params.delete(key);
     }
     params.delete('page');
-    router.push(`${pathname}?${params.toString()}`);
+    if (params.size === 0) clearAll();
+    else router.push(`${pathname}?${params.toString()}`);
   }
 
   function clearAll() {
-    router.push(pathname);
+    router.push(clearedHref ?? pathname);
   }
 
   const pills = [

@@ -13,7 +13,8 @@ export interface AvailabilityDisplay {
   cta: { label: string; href: string };
 }
 
-const SHOP_CTA = { label: 'Shop Online', href: SHOP_URL };
+const SHOP_CTA = { label: 'Shop online', href: SHOP_URL };
+const PRINTS_CTA = { label: 'Ask about prints', href: '/contact' };
 const COMMISSION_CTA = { label: 'Commission a similar piece', href: '/custom' };
 
 /** Keyed by the stored phrase in lower case. */
@@ -24,7 +25,7 @@ const DISPLAYS = new Map<string, AvailabilityDisplay>([
   ],
   [
     'sold - prints available',
-    { variant: 'sold', label: 'Sold · prints available', cta: COMMISSION_CTA },
+    { variant: 'sold', label: 'Sold · prints available', cta: PRINTS_CTA },
   ],
   ['sold - no prints', { variant: 'sold', label: 'Sold', cta: COMMISSION_CTA }],
   // The plain values used before the catalogue's phrases.
