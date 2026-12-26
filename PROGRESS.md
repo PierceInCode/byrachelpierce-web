@@ -4,6 +4,8 @@ _Milquetoast's ledger — the single source of truth for "where are we", committ
 
 ## Current state
 
+**2026-12-26, night — BRP-59, real store on a hidden test page (branch `shop-test`).** `/shop-test` draws the live Lightspeed store inside the site; findings in `docs/intake/shop-test-record.md`. Open: the "disable all cookies" switch leaves Facebook's tracker running and empties the bag on reload, so D41 point 4 needs the operator's decision. Not seen: the checkout past the store's terms checkbox. Next: operator looks at the page and decides.
+
 **2026-12-26, evening — Shop integration approved (D41).** Researched Lightspeed eCom embedding from official docs; established the current shop is Lightspeed eCom tied to the R-Series till; built and showed a clickable mock-up; operator approved the full path with one rule: prices only on individual item pages. New epic Phase 3b with tickets follows. Privacy findings: the merchant is already the data controller; the site needs its own privacy page (it already collects emails through the mural trail) and footer links; non-essential store cookies to be switched off. GitHub's check on f8c6737 is still queued (runner likely offline); preview rebuilt.
 
 **2026-12-26, later — BRP-30 corrected by the operator (D40).** Size band removed everywhere: exact inches or no size. Prints button now opens the shop ("Shop prints"); no button when nothing is for sale. Operator also laid down that visitor-facing wording, buttons and destinations are his to decide before building. 291 paintings have no inches and show no size until Rachel measures them. Check 418 tests, build clean, e2e 216 passed.
