@@ -542,3 +542,15 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 5. **Nothing is built before two things**: the real store on a test page so the operator sees the actual checkout as it renders, and the keys and facts from the store (ticket 3b.1).
 
 **Consequence for D40.** The "Shop online" and "Shop prints" buttons on the painting page are interim; the buying block replaces them when 3b.5 lands. `SHOP_URL` and the `/shop` forwarding rules become internal when the Shop page exists.
+
+## D42 — Store-side settings the gallery changes before the shop comes inside the site (2026-12-26)
+
+**Context.** The real store embedded on the `shop-test` branch (BRP-59) showed, measured in the browser: Facebook's tracker loading with the store and setting a 90-day cookie; PayPal's script loading on item pages with an empty bag; a "PayPal Credit, no interest if paid in full" advert on every item page and beside the bag. Lightspeed's "disable all cookies" switch does not stop the Facebook tracker and empties the bag on reload; the consent-declined setting keeps the bag and stops the Facebook cookie but not the download.
+
+**Operator decisions.**
+
+1. **Facebook tracking off.** The gallery does not want it if it brings privacy notices with it. The Meta Pixel ID is removed under Settings → General → Tracking & Analytics; the Facebook sales channel is disconnected only if the tracker still loads afterwards, since that also removes the Facebook Shop and Instagram tagging.
+2. **No PayPal Credit advert anywhere on the site.** The "Show Pay Later button for payment on credit" switch under Payment → PayPal Checkout goes off. Whether the Express and Venmo buttons stay, and whether PayPal can be trimmed further, waits on the gallery reporting which processor handles cards.
+3. After each change the test page is re-measured; the privacy page (BRP-63) and the no-banner approach (D41 item 4) are confirmed or revised on what is measured, not on what the documentation implies.
+
+**Observed, for BRP-62.** The store already models prints as one product per painting with a "Size" choice and a price step per size (for example 6 × 6 base price, 8 × 8 +$15, up to 36 × 36 +$350), named "<Title> print" under Prints → Paper Prints. The buying block can read that structure as it is.
