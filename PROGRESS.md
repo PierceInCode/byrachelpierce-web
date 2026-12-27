@@ -139,3 +139,13 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 - **Operator to do before this deploys to a preview that people use:** apply migration 0005 to production (`npm run db:migrate:apply`, see scripts/apply-migration.ts); set `GALLERY_EMAIL` in hosting (may stay empty until BRP-46). Then add `contact_messages` to the backup script's table list.
 - Flaky e2e found, not caused by this: `collection-paging.spec.ts` "without JavaScript" reads titles before they render (1 in ~30 runs); one-line wait fix committed separately.
 - Next: BRP-41 (second pass over Wix forwards), BRP-45 (the checker for old addresses) can follow; BRP-46 email set-up needs the operator.
+
+### Session end 2026-12-26 — state and exact next step
+
+**Done today (all on development, checks green):** BRP-30 painting page; BRP-36 AR page hidden; BRP-38 www official address; BRP-39 canonical lines, stay-away header, crawler head form; BRP-32 contact and commission form with both pages rebuilt (built, verified, pushed; ticket open until the operator applies migration 0005). Lightspeed shop integration researched, mocked up, approved; real store embedded on branch `shop-test` with checkout proven to the payment screen (Square processes cards). Decisions D38–D47.
+
+**Waiting on the operator:** apply migration 0005 to production (`npx tsx scripts/apply-migration.ts drizzle/0005_add_contact_messages.sql --apply`); store-side settings for the gallery (Meta Pixel off, PayPal Pay Later off); BRP-58 keys and facts from the store; hand `docs/intake/mural_info.xlsx` to Rachel (still untracked, commit once sent); BRP-46 email domain.
+
+**Exact next agent step:** BRP-41 (second pass over the old Wix forwards) and BRP-45 (the checker that tries every old address). Then BRP-19 close-out once the workbook has gone to Rachel. Phase 3b shop work resumes when the store keys arrive (BRP-58).
+
+**Open questions:** none blocking. Trail page speed sits on the floor (noted on BRP-34). After 0005 is live, add `contact_messages` to `BACKUP_TABLES` in `scripts/backup-prod.ts`.
