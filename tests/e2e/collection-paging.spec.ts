@@ -81,6 +81,7 @@ test.describe('without JavaScript', () => {
     await page.getByRole('searchbox', { name: 'Search paintings' }).press('Enter');
     await expect(page).toHaveURL(/q=turtle/);
     await expect(page).toHaveURL(/medium=Acrylic/);
+    await expect(page.getByTestId('artwork-title').first()).toBeVisible();
     const titles = await page.getByTestId('artwork-title').allTextContents();
     expect(titles.length).toBeGreaterThan(0);
     for (const title of titles) expect(title).toMatch(/turtle/i);
