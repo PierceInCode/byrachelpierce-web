@@ -131,3 +131,11 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 - Built by an Opus agent (two follow-up rounds), verified independently: check 463 tests, build 38/38, full e2e 228 passed, 15 addresses checked on a production server with a Googlebot agent, header rule checked for four hosts.
 - Cutover note recorded: www must be the primary domain at Vercel.
 - Next: BRP-32 (contact and commission form that actually sends, as far as it can go before the email account exists), then BRP-41 (second pass over Wix forwards).
+
+### 2026-12-26 (late) — BRP-32: contact and commission form; Contact and Commissions pages rebuilt
+
+- One form component on the home panel, /contact and /custom; one server action: validate → spam drop (trap, under 3 s) → 3 per 10 min per sender → store in new `contact_messages` (migration 0005) → gallery email with reply-to. No sender confirmation (D47). Both pages rebuilt in the shared look, wording unchanged except the removed "coming soon" block and preview notice. D46, D47.
+- Built by an Opus agent (two rounds), verified independently: check 500 tests, coverage 93% lines, build 38/38, full e2e 254 passed; migration tested on a scratch file; screenshots reviewed by the operator, wording approved.
+- **Operator to do before this deploys to a preview that people use:** apply migration 0005 to production (`npm run db:migrate:apply`, see scripts/apply-migration.ts); set `GALLERY_EMAIL` in hosting (may stay empty until BRP-46). Then add `contact_messages` to the backup script's table list.
+- Flaky e2e found, not caused by this: `collection-paging.spec.ts` "without JavaScript" reads titles before they render (1 in ~30 runs); one-line wait fix committed separately.
+- Next: BRP-41 (second pass over Wix forwards), BRP-45 (the checker for old addresses) can follow; BRP-46 email set-up needs the operator.

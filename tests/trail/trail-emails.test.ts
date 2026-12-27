@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TrailCompletionEmail } from '@/types';
 
 // Capture what gets sent without hitting Resend. `vi.hoisted` lets the mock
@@ -16,8 +16,13 @@ let emails: typeof import('@/lib/trail-emails');
 
 beforeEach(async () => {
   vi.clearAllMocks();
+  vi.stubEnv('GALLERY_EMAIL', 'gallery@example.test');
   sendMock.mockResolvedValue({ data: { id: 'test-id' }, error: null });
   emails = await import('@/lib/trail-emails');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe('sendRedemptionEmail', () => {
@@ -91,6 +96,23 @@ describe('sendGalleryNotification (Architecture §4.2 hole 4 + §4.4 honesty)', 
     expect(html).toContain('10:00 AM'); // mural 1: 14:00 UTC → 10:00 AM EDT
     expect(html).toContain('12:15 PM'); // mural 7: 16:15 UTC → 12:15 PM EDT
     expect(html).toContain('2:30 PM'); // completedAt: 18:30 UTC → 2:30 PM EDT
+  });
+
+  it('goes to the gallery mailbox', async () => {
+    await emails.sendGalleryNotification(payload);
+    expect(sendMock.mock.calls[0][0].to).toEqual(['gallery@example.test']);
+  });
+
+  it('sends nothing and logs one line when no gallery mailbox is set', async () => {
+    vi.stubEnv('GALLERY_EMAIL', '');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const result = await emails.sendGalleryNotification(payload);
+
+    expect(result.success).toBe(false);
+    expect(sendMock).not.toHaveBeenCalled();
+    expect(warn.mock.calls).toEqual([['GALLERY_EMAIL not set; gallery notification skipped']]);
+    warn.mockRestore();
   });
 
   it('never leaks "Mural #0" or an unknown-id placeholder', async () => {

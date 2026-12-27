@@ -73,7 +73,6 @@ export function createMosaic(root: HTMLElement, data: MosaicData): () => void {
   const big = q<HTMLImageElement>('big');
   const cap = q<HTMLElement>('cap');
   const more = q<HTMLAnchorElement>('more');
-  const sent = q<HTMLElement>('sent');
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
   const panes = [...root.querySelectorAll<HTMLElement>('[data-pane]')];
 
@@ -913,15 +912,6 @@ export function createMosaic(root: HTMLElement, data: MosaicData): () => void {
       on,
     );
   }
-
-  q<HTMLFormElement>('contact').addEventListener(
-    'submit',
-    (e) => {
-      e.preventDefault();
-      sent.hidden = false;
-    },
-    on,
-  );
 
   // ---------- one painting, whole ----------
   let at = -1;

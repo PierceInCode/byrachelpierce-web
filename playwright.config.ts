@@ -24,6 +24,8 @@ const SERVER_ENV = {
   TURSO_AUTH_TOKEN: '',
   AUTH_SECRET: 'e2e-only-not-a-real-secret',
   NEXTAUTH_URL: BASE_URL,
+  // Empty, so a key in .env.local is never picked up and no test can send mail.
+  RESEND_API_KEY: '',
   EMAIL_FROM: 'e2e@example.invalid',
   GALLERY_EMAIL: 'e2e-gallery@example.invalid',
 };

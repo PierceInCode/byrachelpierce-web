@@ -607,3 +607,15 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 - Email is sent exactly as the trail emails are: the same mail library, mocked in tests, no key in CI.
 
 **Needs from the live environment before this deploys (predict-before-push rule).** Migration 0005 must be applied to the production database by the operator; the gallery mailbox setting must exist (it may be empty until BRP-46). The "arrives in the gallery mailbox" proof waits for BRP-46; until then the message store and the mocked send are the proof.
+
+## D47 — Contact form: no confirmation email; wording approved; launch check (2026-12-26, amends D46)
+
+**Amends D46 item 3.** The verifier showed that a fixed confirmation email, sent to whatever address is typed, lets a script use the form to mail strangers in the gallery's name and damage its sending reputation. Operator decision 2026-12-26: **no confirmation email to the sender at all.** Only the gallery's copy is sent, with reply-to the sender. Stored status now means: `emailed` = gallery copy sent; `email_failed` = tried and failed (`error` says why); `stored` = not tried because the mail key or the gallery mailbox setting is missing (`error` names which).
+
+**Wording approved by the operator, verbatim.** Labels: Name, Email, Message, Idea or subject, Size wanted (optional), Needed by (optional), Rough budget (optional). Button: "Send message", then "Sending…". Thank-you: "Thank you. We have your message, and we reply within a few days." Field errors: "Please enter your name." "Please enter a valid email address." "Please enter your idea or subject." "Please write at least 10 characters." "Please use at most N characters." Under the button: "Please check the marked fields." "Your message could not be sent. Please try again." "You have sent a few messages in a row. Please wait a few minutes and try again."
+
+**The "few days" promise before email exists.** Accepted by the operator because the site is not live until cutover and email sending (BRP-46) is due before it. Launch check added to BRP-51: no cutover until a test message from the production form arrives in the gallery mailbox with status `emailed`.
+
+**Accepted as is.** The 3-per-10-minutes limit is count-then-insert, so simultaneous sends could exceed it slightly. The fill-time check trusts the browser's clock at both ends (comparing with the server's would drop real messages from wrong clocks).
+
+**Live environment before deploy.** Migration 0005 applied to production by the operator (previews share the production database, so preview submissions become real rows); `GALLERY_EMAIL` set in hosting (trail check-in notices now depend on it too; the personal-address fallback is gone); after 0005 is live, add `contact_messages` to `BACKUP_TABLES` in `scripts/backup-prod.ts` (adding it earlier would make the pre-migration backup fail).

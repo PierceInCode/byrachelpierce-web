@@ -61,26 +61,6 @@ test.describe('home page mosaic', () => {
     await expect(page.locator('[data-pane="murals"]')).toBeHidden();
   });
 
-  test('the contact form says plainly that it sends nothing, and sends nothing', async ({
-    page,
-  }) => {
-    await openHome(page);
-    await page.getByRole('tab', { name: 'Contact' }).click();
-
-    const requests: string[] = [];
-    page.on('request', (request) => {
-      if (request.method() !== 'GET') requests.push(`${request.method()} ${request.url()}`);
-    });
-    const form = page.locator('form[data-m="contact"]');
-    await form.getByLabel('Name').fill('Test Visitor');
-    await form.getByLabel('Email').fill('visitor@example.invalid');
-    await form.getByLabel('Message').fill('Hello');
-    await form.getByRole('button', { name: 'Send message' }).click();
-
-    await expect(form.getByText(/not connected yet and nothing was sent/)).toBeVisible();
-    expect(requests).toEqual([]);
-  });
-
   test('tapping a tile opens that painting with a link to its page', async ({ page }) => {
     await openHome(page);
     const dialog = page.locator('[data-m="look"]');

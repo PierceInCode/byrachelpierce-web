@@ -35,6 +35,7 @@ export default defineConfig({
         'src/lib/art-service.ts',
         'src/lib/art-url.ts',
         'src/lib/availability.ts',
+        'src/lib/contact/**/*.ts',
         'src/app/api/trail/checkin/route.ts',
         'src/app/api/trail/status/route.ts',
       ],

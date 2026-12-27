@@ -334,42 +334,14 @@ html.mosaic-page body {
 .mosaic .rows button[aria-current='true'] + .d {
   display: block;
 }
-.mosaic .form label {
-  display: block;
-  margin-top: 12px;
-  font-size: 13px;
-  color: var(--mute);
+/* Closer together than on the Contact page, so the button shows without scrolling. */
+.mosaic .contact-form .contact-field {
+  margin-top: 10px;
 }
-.mosaic .form input,
-.mosaic .form textarea {
-  display: block;
-  width: 100%;
-  border: 0;
-  border-bottom: 1px solid var(--rule);
-  background: transparent;
-  padding: 6px 0 8px;
-  font: 400 16px/1.4 var(--text);
-  color: var(--ink);
-  border-radius: 0;
-  resize: vertical;
+.mosaic .contact-form .contact-submit {
+  margin-top: 16px;
 }
-.mosaic .form input:focus,
-.mosaic .form textarea:focus {
-  outline: none;
-  border-bottom-color: var(--ink);
-}
-.mosaic .form button {
-  margin-top: 18px;
-  background: var(--ink);
-  color: var(--paper);
-  padding: 12px 22px;
-  border-radius: 8px;
-  font-weight: 500;
-}
-.mosaic .form .note {
-  margin-top: 12px;
-  color: var(--mute);
-}
+
 /* wide screens only for now: on phones the panel covers the bottom of the screen */
 .mosaic .copy {
   display: none;

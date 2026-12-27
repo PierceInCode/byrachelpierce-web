@@ -23,7 +23,7 @@
  * schema to your Turso database.
  */
 
-import { sqliteTable, text, integer, real, primaryKey } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real, primaryKey, index } from 'drizzle-orm/sqlite-core';
 
 /* ------------------------------------------------------------------ */
 /*  AUTH.JS TABLES                                                     */
@@ -206,6 +206,42 @@ export const emailList = sqliteTable('email_list', {
   /** ISO-8601 timestamp of when they signed up */
   signedUpAt: text('signed_up_at').notNull(),
 });
+
+/**
+ * contactMessages — every message sent through the contact and commission
+ * forms. The row is written before any email goes out, so a mail failure
+ * never loses a message. The rate limit counts rows by senderHash.
+ */
+export const contactMessages = sqliteTable(
+  'contact_messages',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    /** Stored as unix seconds */
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+    kind: text('kind', { enum: ['contact', 'commission'] }).notNull(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    message: text('message').notNull(),
+    // Commission form only; NULL on a plain contact message or when left blank.
+    subject: text('subject'),
+    sizeWanted: text('size_wanted'),
+    neededBy: text('needed_by'),
+    budget: text('budget'),
+    /** The path the form was on: "/", "/contact" or "/custom" */
+    page: text('page').notNull(),
+    /** sha256 of the lower-cased email address */
+    senderHash: text('sender_hash').notNull(),
+    /** What became of the gallery's emailed copy; 'stored' means it was never attempted */
+    status: text('status', { enum: ['stored', 'emailed', 'email_failed'] }).notNull(),
+    /** Why the gallery's copy did not go out */
+    error: text('error'),
+  },
+  (message) => [
+    index('contact_messages_sender_hash_created_at_idx').on(message.senderHash, message.createdAt),
+  ],
+);
 
 /* ------------------------------------------------------------------ */
 /*  ART COLLECTION TABLES                                              */

@@ -1,11 +1,13 @@
 /**
- * Contact Page — placeholder for contact form and gallery information.
+ * Contact page: the contact form beside where to find the gallery and Rachel.
  */
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ContactForm } from '@/components/contact/ContactForm';
 import { GALLERY_ADDRESS, SOCIAL, SITE_NAME } from '@/lib/constants';
 import { pageMetadata } from '@/lib/page-metadata';
+import '@/components/contact/contact.css';
 
 export const metadata: Metadata = pageMetadata({
   title: 'Contact',
@@ -14,254 +16,55 @@ export const metadata: Metadata = pageMetadata({
   path: '/contact',
 });
 
+const SOCIAL_ROWS = [
+  { label: 'Instagram', url: SOCIAL.instagram, handle: '@by_rachelpierce' },
+  { label: 'Facebook', url: SOCIAL.facebook, handle: 'byrachelpierce' },
+  { label: 'YouTube', url: SOCIAL.youtube, handle: '@byrachelpierce' },
+];
+
 export default function ContactPage() {
   return (
-    <>
-      {/* Hero */}
-      <section
-        style={{
-          backgroundColor: 'var(--color-teal)',
-          padding: 'clamp(3.5rem, 7vw, 6rem) 0 clamp(2.5rem, 5vw, 4.5rem)',
-        }}
-      >
-        <div className="container-site">
-          <p
-            style={{
-              fontFamily: 'var(--font-nav)',
-              fontSize: 'var(--text-xs)',
-              letterSpacing: '0.14em',
-              textTransform: 'uppercase',
-              color: 'rgba(255,255,255,0.65)',
-              marginBottom: '0.625rem',
-            }}
-          >
-            Get in Touch
-          </p>
-          <h1
-            style={{
-              fontFamily: 'var(--font-heading)',
-              fontSize: 'var(--text-5xl)',
-              fontWeight: 700,
-              color: 'var(--color-white)',
-              lineHeight: 1.1,
-              marginBottom: '1rem',
-            }}
-          >
-            Contact
-          </h1>
-          <p
-            style={{
-              fontFamily: 'var(--font-body)',
-              fontSize: 'var(--text-lg)',
-              color: 'rgba(255,255,255,0.85)',
-              maxWidth: '52ch',
-              lineHeight: 1.65,
-            }}
-          >
-            Questions about a piece, custom commission inquiries, press requests, or just want to
-            say hello — we&apos;d love to hear from you.
-          </p>
-        </div>
-      </section>
+    <div className="contact-page">
+      <p className="contact-kicker">Get in Touch</p>
+      <h1>Contact</h1>
+      <p className="contact-intro">
+        Questions about a piece, custom commission inquiries, press requests, or just want to say
+        hello — we&apos;d love to hear from you.
+      </p>
 
-      {/* Contact content */}
-      <section
-        style={{
-          backgroundColor: 'var(--color-white)',
-          padding: 'clamp(3.5rem, 7vw, 6rem) 0',
-        }}
-      >
-        <div className="container-site">
-          <div style={{ maxWidth: '560px', margin: '0 auto' }}>
-            <p
-              style={{
-                fontFamily: 'var(--font-body)',
-                fontSize: 'var(--text-base)',
-                color: 'var(--color-slate)',
-                lineHeight: 1.7,
-                marginBottom: '2rem',
-              }}
-            >
-              Reach Rachel directly through social media, or visit the gallery on Periwinkle Way.
-            </p>
+      <div className="contact-layout">
+        <ContactForm variant="contact" page="/contact" />
 
-            {/* Contact info */}
-            <div>
-              <h2
-                style={{
-                  fontFamily: 'var(--font-heading)',
-                  fontSize: 'var(--text-2xl)',
-                  color: 'var(--color-slate-dark)',
-                  marginBottom: '1.5rem',
-                }}
-              >
-                Find Us
-              </h2>
+        <div className="contact-details">
+          <p>Reach Rachel directly through social media, or visit the gallery on Periwinkle Way.</p>
+          <h2>Find Us</h2>
 
-              {/* Address card */}
-              <div
-                style={{
-                  backgroundColor: 'var(--color-offwhite)',
-                  borderRadius: 'var(--radius-xl)',
-                  padding: '1.5rem',
-                  border: '1px solid var(--color-border)',
-                  marginBottom: '1.5rem',
-                }}
-              >
-                <h3
-                  style={{
-                    fontFamily: 'var(--font-nav)',
-                    fontSize: 'var(--text-xs)',
-                    fontWeight: 600,
-                    letterSpacing: '0.12em',
-                    textTransform: 'uppercase',
-                    color: 'var(--color-teal)',
-                    marginBottom: '0.5rem',
-                  }}
-                >
-                  Gallery Location
-                </h3>
-                <p
-                  style={{
-                    fontFamily: 'var(--font-body)',
-                    fontSize: 'var(--text-base)',
-                    color: 'var(--color-slate-dark)',
-                    fontWeight: 600,
-                    marginBottom: '0.25rem',
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {SITE_NAME}
-                </p>
-                <p
-                  style={{
-                    fontFamily: 'var(--font-body)',
-                    fontSize: 'var(--text-sm)',
-                    color: 'var(--color-slate)',
-                    lineHeight: 1.6,
-                    margin: 0,
-                  }}
-                >
-                  {GALLERY_ADDRESS}
-                </p>
-              </div>
+          <section>
+            <h3>Gallery Location</h3>
+            <p>{SITE_NAME}</p>
+            <p>{GALLERY_ADDRESS}</p>
+          </section>
 
-              {/* Social links */}
-              <div
-                style={{
-                  backgroundColor: 'var(--color-offwhite)',
-                  borderRadius: 'var(--radius-xl)',
-                  padding: '1.5rem',
-                  border: '1px solid var(--color-border)',
-                }}
-              >
-                <h3
-                  style={{
-                    fontFamily: 'var(--font-nav)',
-                    fontSize: 'var(--text-xs)',
-                    fontWeight: 600,
-                    letterSpacing: '0.12em',
-                    textTransform: 'uppercase',
-                    color: 'var(--color-teal)',
-                    marginBottom: '1rem',
-                  }}
-                >
-                  Follow Rachel
-                </h3>
-                {[
-                  { label: 'Instagram', url: SOCIAL.instagram, handle: '@by_rachelpierce' },
-                  { label: 'Facebook', url: SOCIAL.facebook, handle: 'byrachelpierce' },
-                  { label: 'YouTube', url: SOCIAL.youtube, handle: '@byrachelpierce' },
-                ].map((social) => (
-                  <a
-                    key={social.label}
-                    href={social.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '0.625rem 0',
-                      borderBottom: '1px solid var(--color-border)',
-                      textDecoration: 'none',
-                      transition: 'color 180ms cubic-bezier(0.16,1,0.3,1)',
-                      minHeight: '44px',
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-nav)',
-                        fontSize: 'var(--text-sm)',
-                        fontWeight: 500,
-                        color: 'var(--color-slate)',
-                        letterSpacing: '0.05em',
-                      }}
-                    >
-                      {social.label}
-                    </span>
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-nav)',
-                        fontSize: 'var(--text-xs)',
-                        color: 'var(--color-teal)',
-                        letterSpacing: '0.04em',
-                      }}
-                    >
-                      {social.handle} ↗
-                    </span>
+          <section>
+            <h3>Follow Rachel</h3>
+            <ul>
+              {SOCIAL_ROWS.map(({ label, url, handle }) => (
+                <li key={label}>
+                  <a className="contact-row" href={url} target="_blank" rel="noopener noreferrer">
+                    <span>{label}</span>
+                    <span>{handle} ↗</span>
                   </a>
-                ))}
-              </div>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-              {/* Custom orders CTA */}
-              <div style={{ marginTop: '1.5rem' }}>
-                <Link
-                  href="/custom"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    backgroundColor: 'var(--color-coral)',
-                    borderRadius: 'var(--radius-xl)',
-                    padding: '1.25rem 1.5rem',
-                    textDecoration: 'none',
-                    transition: 'background-color 180ms cubic-bezier(0.16,1,0.3,1)',
-                    minHeight: '64px',
-                  }}
-                >
-                  <div>
-                    <p
-                      style={{
-                        fontFamily: 'var(--font-nav)',
-                        fontSize: 'var(--text-xs)',
-                        fontWeight: 600,
-                        letterSpacing: '0.1em',
-                        textTransform: 'uppercase',
-                        color: 'rgba(255,255,255,0.75)',
-                        margin: '0 0 0.25rem',
-                      }}
-                    >
-                      Want a custom piece?
-                    </p>
-                    <p
-                      style={{
-                        fontFamily: 'var(--font-heading)',
-                        fontSize: 'var(--text-lg)',
-                        color: 'var(--color-white)',
-                        margin: 0,
-                      }}
-                    >
-                      Commission an Original
-                    </p>
-                  </div>
-                  <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: '1.25rem' }}>→</span>
-                </Link>
-              </div>
-            </div>
-          </div>
+          <Link className="contact-commission" href="/custom">
+            <span>Want a custom piece?</span>
+            <strong>Commission an Original →</strong>
+          </Link>
         </div>
-      </section>
-    </>
+      </div>
+    </div>
   );
 }

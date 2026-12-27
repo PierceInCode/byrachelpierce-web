@@ -6,11 +6,13 @@
  * This component renders the markup once. Everything that moves or changes
  * afterwards (the map, which panel is open, the painting viewer) is driven
  * by ./engine, which finds these elements by their `data-m` names. Nothing
- * here holds React state, so React never re-renders over the engine's work.
+ * here holds React state, so React never re-renders over the engine's work;
+ * the contact form keeps its own state and re-renders only itself.
  */
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { ContactForm } from '@/components/contact/ContactForm';
 import { GALLERY_ADDRESS, SHOP_URL } from '@/lib/constants';
 import { ABOUT_PARAGRAPHS, SOCIAL_LINKS, WATCH_LINKS } from '@/lib/mosaic/content';
 import { createMosaic, type MosaicData } from './engine';
@@ -224,24 +226,7 @@ export default function IslandMosaic({ galleryPhotoUrl, year, ...data }: IslandM
 
           <div className="pane" data-pane="contact" hidden>
             <h2>Get in touch.</h2>
-            <form className="form" data-m="contact">
-              <label>
-                Name
-                <input name="name" autoComplete="name" required />
-              </label>
-              <label>
-                Email
-                <input name="email" type="email" autoComplete="email" required />
-              </label>
-              <label>
-                Message
-                <textarea name="message" rows={3} required />
-              </label>
-              <button type="submit">Send message</button>
-              <p className="note sm" data-m="sent" hidden>
-                This is a preview, so the form is not connected yet and nothing was sent.
-              </p>
-            </form>
+            <ContactForm variant="contact" page="/" />
           </div>
         </div>
       </section>

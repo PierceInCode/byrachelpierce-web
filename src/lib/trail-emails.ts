@@ -42,9 +42,6 @@ function getResendClient(): Resend {
 /** The "from" address for all trail emails */
 const FROM_ADDRESS = process.env.EMAIL_FROM || 'onboarding@resend.dev';
 
-/** Gallery notification recipient */
-const GALLERY_EMAIL = process.env.GALLERY_EMAIL || 'matthew@pierceincode.com';
-
 /**
  * Number of murals required to complete the quest — the single source
  * of truth for every count rendered in these emails (Architecture §4.2
@@ -124,10 +121,17 @@ export async function sendRedemptionEmail(
 export async function sendGalleryNotification(
   payload: TrailCompletionEmail,
 ): Promise<{ success: boolean; error?: string }> {
+  const galleryEmail = process.env.GALLERY_EMAIL;
+  if (!galleryEmail) {
+    const error = 'GALLERY_EMAIL not set; gallery notification skipped';
+    console.warn(error);
+    return { success: false, error };
+  }
+
   try {
     const { error } = await getResendClient().emails.send({
       from: `Mural Trail System <${FROM_ADDRESS}>`,
-      to: [GALLERY_EMAIL],
+      to: [galleryEmail],
       subject: `Mural Trail completed — ${payload.code}`,
       html: buildGalleryNotificationHtml(payload),
     });
