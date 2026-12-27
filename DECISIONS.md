@@ -590,3 +590,20 @@ M1 Lighthouse resolves Chrome via the committed Playwright chromium because no s
 **At cutover (BRP-52), critical.** `www` must be the primary domain at Vercel with the bare domain forwarding to it. If it were set the other way round, the entire real site would be served with the stay-away header.
 
 **Known, accepted.** `/collection?page=2` and `/collection?view=all&page=2` show the same list under two canonicals; a page number past the end names itself; non-home pages reference the default share image without a version suffix; running the Lighthouse collector on its own (not via the npm scripts) loses the crawler agent.
+
+## D46 — Contact and commission form: scope and the operator's choices (2026-12-26, BRP-32)
+
+**Operator decisions (asked and answered 2026-12-26).**
+
+1. The Contact and Commissions pages are rebuilt in the shared look as part of BRP-32; no separate ticket.
+2. The Commissions form adds: idea or subject (required), size wanted, needed by, rough budget (all optional). The plain form stays name, email, message.
+3. Senders get a confirmation email. Subject "We got your message"; body "Thanks for writing. Your message reached the gallery on Sanibel Island. We reply within a few days." Sent in the gallery's name.
+4. One gallery mailbox receives both contact messages and trail check-ins, set privately in the hosting settings, never in the code. The code fallback to the operator's personal address in the trail emails goes; with the setting empty, nothing is sent and the omission is logged.
+
+**Manager's technical choices (ambiguity protocol).**
+
+- Every message is first stored in a new `contact_messages` table (additive migration 0005), then emailed. Reason: email sending is not set up until BRP-46, and even after it is, a stored message is never lost to a mail failure. The spam limit counts stored rows per hashed sender address in the last ten minutes; the store does double duty.
+- Spam protection: a hidden trap field, a minimum fill time, and the per-address limit above. No outside service, no new package.
+- Email is sent exactly as the trail emails are: the same mail library, mocked in tests, no key in CI.
+
+**Needs from the live environment before this deploys (predict-before-push rule).** Migration 0005 must be applied to the production database by the operator; the gallery mailbox setting must exist (it may be empty until BRP-46). The "arrives in the gallery mailbox" proof waits for BRP-46; until then the message store and the mocked send are the proof.
