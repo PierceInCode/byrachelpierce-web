@@ -149,3 +149,11 @@ Nothing has been built and nothing executes until the marker exists. Standing ri
 **Exact next agent step:** BRP-41 (second pass over the old Wix forwards) and BRP-45 (the checker that tries every old address). Then BRP-19 close-out once the workbook has gone to Rachel. Phase 3b shop work resumes when the store keys arrive (BRP-58).
 
 **Open questions:** none blocking. Trail page speed sits on the floor (noted on BRP-34). After 0005 is live, add `contact_messages` to `BACKUP_TABLES` in `scripts/backup-prod.ts`.
+
+### 2027-01-02 — Migration 0005 live; contact_messages added to the backup set
+
+- Operator applied `drizzle/0005_add_contact_messages.sql` to production (dry run, then `--apply`); automatic pre-change backup written to `backups/` dated 2027-01-02. Production now has `contact_messages`.
+- `contact_messages` added as the eleventh entry of `BACKUP_TABLES` and the backup-check probe; roundtrip test seeds a row and asserts it restores independently of the list. Built by a Sonnet agent, verified independently (one test assertion strengthened, sample values corrected to schema-allowed ones); check 500 tests. Commit fe88edd.
+- Known: backups dated before fe88edd carry no `contact_messages` dump; one operator run of `npx tsx scripts/backup-prod.ts` after this gives a complete snapshot. `email_list` remains outside the backup set (pre-existing, D-noted).
+- Waiting on the operator: one test message on the development preview's /contact page, then confirm it reached the gallery mailbox → close BRP-32.
+- Next agent step unchanged: BRP-41, then BRP-45.
