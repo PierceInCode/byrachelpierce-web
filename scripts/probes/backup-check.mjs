@@ -17,6 +17,7 @@ const TABLES = [
   'painting_tags',
   'trail_progress',
   'trail_completions',
+  'contact_messages',
 ];
 const EXPECTED_PAINTINGS = 528;
 

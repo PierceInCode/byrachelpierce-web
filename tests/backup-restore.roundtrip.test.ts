@@ -38,7 +38,7 @@ beforeAll(async () => {
   source = await freshDb('source');
   dest = await freshDb('dest');
 
-  // Seed a representative row in every one of the ten tables, respecting FKs.
+  // Seed a representative row in every one of the eleven tables, respecting FKs.
   const now = '2026-07-07T10:00:00.000Z';
   await source.execute({
     sql: 'INSERT INTO users (id, name, email) VALUES (?, ?, ?)',
@@ -90,6 +90,21 @@ beforeAll(async () => {
     sql: 'INSERT INTO trail_completions (user_id, redemption_code, completed_at) VALUES (?, ?, ?)',
     args: ['user-2', 'BRP-ABC123', now],
   });
+  await source.execute({
+    sql: `INSERT INTO contact_messages (id, created_at, kind, name, email, message, page, sender_hash, status)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [
+      'msg-1',
+      Math.floor(Date.now() / 1000),
+      'contact',
+      'Visitor',
+      'visitor@example.test',
+      'Hello there',
+      '/contact',
+      'hash-1',
+      'emailed',
+    ],
+  });
 });
 
 afterAll(() => {
@@ -101,7 +116,7 @@ afterAll(() => {
 describe('backup → restore roundtrip', () => {
   it('dumps one JSON-array file per table into the backup dir', async () => {
     const written = await backupTables(source, scratch, DATE);
-    // Every one of the ten tables produced a dump.
+    // Every one of the eleven tables produced a dump.
     expect(Object.keys(written).sort()).toEqual(BACKUP_TABLES.map((t) => t.file).sort());
   });
 
@@ -113,6 +128,7 @@ describe('backup → restore roundtrip', () => {
       const destCount = await count(dest, sql);
       expect(destCount, `table ${sql}`).toBe(sourceCount);
     }
+    expect(await count(dest, 'contact_messages')).toBe(1);
   });
 });
 

@@ -24,7 +24,7 @@ import {
 } from '../../scripts/backup-prod';
 
 describe('BACKUP_TABLES', () => {
-  it('covers exactly the ten app tables the backup-check gate expects', () => {
+  it('covers exactly the eleven app tables the backup-check gate expects', () => {
     // The `file` names are the exact base names backup-check.mjs reads:
     // backups/<file>-<date>.json.
     expect(BACKUP_TABLES.map((t) => t.file)).toEqual([
@@ -38,6 +38,7 @@ describe('BACKUP_TABLES', () => {
       'painting_tags',
       'trail_progress',
       'trail_completions',
+      'contact_messages',
     ]);
   });
 

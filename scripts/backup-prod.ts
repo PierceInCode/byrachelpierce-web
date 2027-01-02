@@ -6,9 +6,10 @@
  * WHAT IT WRITES
  *   One file per table: backups/<file>-<YYYY-MM-DD>.json, each a JSON array of
  *   row objects (column name → value). This is the exact shape the
- *   `scripts/probes/backup-check.mjs` gate reads. Ten tables are dumped:
+ *   `scripts/probes/backup-check.mjs` gate reads. Eleven tables are dumped:
  *   tag_categories, users, tags, paintings, accounts, sessions,
- *   verification_tokens, painting_tags, trail_progress, trail_completions.
+ *   verification_tokens, painting_tags, trail_progress, trail_completions,
+ *   contact_messages.
  *   (The verification_tokens dump comes from the camelCase `verificationTokens`
  *   SQL table — schema.ts names it that way for the Auth.js adapter.)
  *
@@ -77,7 +78,7 @@ export function assertSafeIdentifier(identifier: string): string {
 }
 
 /**
- * The ten app tables, in foreign-key-safe order (referenced tables first) so a
+ * The eleven app tables, in foreign-key-safe order (referenced tables first) so a
  * sequential restore never violates a constraint. `file` is the dump's base
  * name (what backup-check.mjs reads); `sql` is the real table name in SQLite.
  */
@@ -92,6 +93,7 @@ export const BACKUP_TABLES: readonly { file: string; sql: string }[] = [
   { file: 'painting_tags', sql: 'painting_tags' },
   { file: 'trail_progress', sql: 'trail_progress' },
   { file: 'trail_completions', sql: 'trail_completions' },
+  { file: 'contact_messages', sql: 'contact_messages' },
 ];
 
 /** `<file>-<date>.json` — the dump filename convention the gate reads. */
